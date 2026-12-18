@@ -140,6 +140,8 @@ html[data-fs="lg"] body{zoom:1.16}
 .remrow label{font-size:12px; font-weight:700; color:var(--pink-d); white-space:nowrap}
 .remrow input[type=date],.remrow input[type=time]{border:0; background:transparent; font-size:13px; outline:none; min-width:0; padding:4px 0}
 .remrow input[type=date]{flex:1}
+.calwrap{position:relative; flex:0 0 auto; width:34px; height:34px; display:grid; place-items:center; border:1px solid #e0d3da; border-radius:9px; background:#fff; overflow:hidden}
+.calwrap input[type=date]{position:absolute; inset:0; width:100%; height:100%; opacity:0; border:0; padding:0; margin:0}
 .remrow input.bad{border-bottom:1.5px solid #b00020; color:#b00020}
 .remrow .clr{border:0; background:transparent; color:#b00020; font-size:11.5px; cursor:pointer; padding:4px}
 </style>
@@ -233,6 +235,10 @@ html[data-fs="lg"] body{zoom:1.16}
   <div class="remrow">
     <label for="noteDue">تذكير</label>
     <input type="text" id="noteDue" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr">
+    <span class="calwrap" id="dueCalWrap" role="button" aria-label="افتح التقويم" title="افتح التقويم">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B00A60" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M12 13.5v4M10 15.5h4"/></svg>
+      <input type="date" id="noteDuePicker" aria-label="اختار التاريخ من التقويم">
+    </span>
     <input type="time" id="noteTime">
     <button class="clr" id="noteDueClr" hidden>مسح</button>
   </div>
@@ -300,8 +306,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v14';
-const VER_N = 14;
+const VER = 'v15';
+const VER_N = 15;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -843,7 +849,7 @@ async function saveDue() {
   err.hidden = true; $('#noteDue').classList.remove('bad');
   if (res.empty) {
     n.due = null; n.dueTime = ''; n.dueDone = false; n.updated = Date.now();
-    $('#noteTime').value = ''; $('#noteDueClr').hidden = true;
+    $('#noteTime').value = ''; $('#noteDuePicker').value = ''; $('#noteDueClr').hidden = true;
     await putNote(n); renderHome();
     return;
   }
@@ -851,12 +857,24 @@ async function saveDue() {
   n.dueTime = $('#noteTime').value || '09:00';
   n.dueDone = false; n.updated = Date.now();
   $('#noteDue').value = isoToDMY(n.due);
+  $('#noteDuePicker').value = n.due;
   $('#noteTime').value = n.dueTime;
   $('#noteDueClr').hidden = false;
   await putNote(n);
   renderHome();
   toast('اتحط تذكير: ' + fmtDue(n));
 }
+$('#noteDuePicker').addEventListener('change', () => {
+  const v = $('#noteDuePicker').value;
+  if (!v) return;
+  const p = v.split('-');
+  $('#noteDue').value = p[2] + '/' + p[1] + '/' + p[0];
+  saveDue();
+});
+$('#dueCalWrap').addEventListener('pointerdown', () => {
+  const r = parseDMY($('#noteDue').value);
+  $('#noteDuePicker').value = r.iso || new Date().toISOString().slice(0, 10);
+});
 $('#noteDue').addEventListener('change', saveDue);
 $('#noteDue').addEventListener('blur', saveDue);
 $('#noteDue').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveDue(); } });
