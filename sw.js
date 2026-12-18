@@ -1,4 +1,4 @@
-const CACHE = 'voicenotes-v2';
+const CACHE = 'voicenotes-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon192.png', './icon512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
