@@ -87,6 +87,7 @@ input,textarea,button{font-family:inherit; font-size:inherit; color:inherit}
   font-size:15px; font-weight:700; cursor:pointer}
 .primary:active{background:var(--pink-d)}
 .primary[disabled]{opacity:.45}
+.primary.big{padding:20px; font-size:17px; letter-spacing:.2px}
 .secondary{flex:1; border:1px solid #e0d3da; background:#fff; border-radius:12px; padding:14px; font-size:14px; cursor:pointer}
 .mini{font-size:12px; color:var(--ink-2); line-height:1.9; margin-top:10px}
 /* ---- note editor ---- */
@@ -169,10 +170,10 @@ audio{width:100%; margin:0 0 6px}
   <div class="live" id="liveText"><span class="ph">الكلام هيظهر هنا وهو بيتكتب.</span></div>
 
   <div class="recbtns">
-    <button class="primary" id="recStop">خلص واحفظ</button>
+    <button class="primary big" id="recStop">إيقاف التسجيل</button>
   </div>
 
-  <div class="mini">التفريغ (تحويل الكلام لنص) محتاج نت. لو النت قطع، التسجيل بيتحفظ صوت وبيتحول نص أول ما النت يرجع. لو سكت حوالي ٤ ثواني، التطبيق بيخلص ويحفظ لوحده.</div>
+  <div class="mini">الملحوظة بتتحفظ لما تدوس «إيقاف التسجيل»، مفيش حاجة بتتحفظ لوحدها ومفيش حاجة بتقطع عليك. التفريغ (تحويل الكلام لنص) محتاج نت: لو النت قطع، التسجيل بيتحفظ صوت وبيتحول نص أول ما النت يرجع.</div>
 </section>
 
 <section id="note" class="view" hidden>
@@ -223,7 +224,7 @@ audio{width:100%; margin:0 0 6px}
 </section>
 <script>
 "use strict";
-const VER = 'v1';
+const VER = 'v2';
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -339,11 +340,10 @@ $('#fab').addEventListener('click', () => startRecording());
 
 /* ---------- recording ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const SILENCE_MS = 4200;          // forgiving: stops only after ~4s with no new words
 let recState = 'idle';            // idle | starting | listening | audio | saving
 let recognition = null, finalText = '', interimText = '', baseText = '';
 let lastWordAt = 0, recStartedAt = 0, tickId = null, restarts = 0;
-let mediaRec = null, audioChunks = [], micStream = null, audioCtx = null, analyser = null, levelBuf = null, lastLoudAt = 0;
+let mediaRec = null, audioChunks = [], micStream = null, audioCtx = null;
 let finishing = false;
 
 const fullText = () => (baseText + ' ' + finalText + ' ' + interimText).replace(/\s+/g, ' ').trim();
@@ -363,7 +363,7 @@ function setState(kind, msg) {
   $('#recStop').disabled = (kind === 'saving');
   if (msg) { st.textContent = msg; return; }
   if (kind === 'starting') st.textContent = 'بجهز الميكروفون…';
-  else if (kind === 'listening') st.textContent = 'بسمعك… اتكلم براحتك';
+  else if (kind === 'listening') st.textContent = 'بسمعك… اتكلم براحتك، ولما تخلص دوس إيقاف التسجيل';
   else if (kind === 'audio') st.textContent = 'النت مقطوع، بسجل الصوت وهحوّله نص أول ما النت يرجع';
   else if (kind === 'saving') st.textContent = 'بحفظ الملحوظة…';
   else st.textContent = 'جاهز…';
@@ -380,40 +380,14 @@ function tick() {
   if (recState !== 'listening' && recState !== 'audio') return;
   const secs = Math.floor((Date.now() - recStartedAt) / 1000);
   $('#recTimer').textContent = toAr(Math.floor(secs / 60)) + ':' + toAr(String(secs % 60).padStart(2, '0'));
-  if (recState === 'listening') {
-    if (fullText() && Date.now() - lastWordAt > SILENCE_MS) stopRecording('silence');
-  } else if (recState === 'audio') {
-    if (levelLoud()) lastLoudAt = Date.now();
-    else if (Date.now() - lastLoudAt > SILENCE_MS && Date.now() - recStartedAt > 1800) stopRecording('silence');
-  }
+  // no automatic stop: the note is saved only when he presses the stop button
 }
 
 function stopStream() {
   try { if (micStream) micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
   micStream = null;
   try { if (audioCtx) audioCtx.close(); } catch (e) {}
-  audioCtx = null; analyser = null; levelBuf = null;
-}
-
-function levelLoud() {
-  if (!analyser) return true;
-  analyser.getByteTimeDomainData(levelBuf);
-  let peak = 0;
-  for (let i = 0; i < levelBuf.length; i++) { const v = Math.abs(levelBuf[i] - 128); if (v > peak) peak = v; }
-  return peak > 7;
-}
-
-function startLevelWatch(stream) {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new Ctx();
-    const src = audioCtx.createMediaStreamSource(stream);
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 1024;
-    src.connect(analyser);
-    levelBuf = new Uint8Array(analyser.fftSize);
-    lastLoudAt = Date.now();
-  } catch (e) { analyser = null; }
+  audioCtx = null;
 }
 
 async function startRecording() {
@@ -479,13 +453,12 @@ function startSpeechSession() {
     renderLive();
     if (recState !== 'listening' && recState !== 'starting') return;
     if (userStopped) { finishSpeech(); return; }
-    if (fullText() && Date.now() - lastWordAt > SILENCE_MS) { stopRecording('silence'); return; }
     if (!navigator.onLine) {
       if (fullText()) { stopRecording('offline'); }
       else { recBanner('النت قطع قبل ما أسمع كلام، هسجل الصوت وخلصه لما يرجع.', true); startAudioRecording(); }
       return;
     }
-    if (++restarts > 80) { stopRecording('limit'); return; }
+    if (++restarts > 400) { stopRecording('limit'); return; }
     setTimeout(() => {
       if (recState === 'listening' && !finishing && !userStopped) {
         try { recognition.start(); } catch (e) { setTimeout(() => { try { recognition.start(); } catch (e2) {} }, 400); }
@@ -502,7 +475,6 @@ async function startAudioRecording() {
   if (!window.MediaRecorder) { recBanner('التسجيل الصوتي مش مدعوم في المتصفح ده.', true); recState = 'idle'; setState('idle'); clearInterval(tickId); return; }
   try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch (e) { recState = 'idle'; setState('idle', 'الميكروفون مقفول'); recBanner('محتاج إذن الميكروفون.', true); clearInterval(tickId); return; }
-  startLevelWatch(micStream);
   let mime = '';
   try { if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus'; } catch (e) {}
   try { mediaRec = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream); }
