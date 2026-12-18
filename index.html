@@ -167,7 +167,7 @@ html[data-fs="lg"] body{zoom:1.16}
     <button class="x" id="clearQ" hidden aria-label="مسح">×</button>
   </div>
 
-  <div class="sortbar"><button class="linkbtn" id="sortBtn">الترتيب: الأحدث فوق</button></div>
+  <div class="sortbar"><button class="linkbtn" id="sortBtn">الترتيب: الأحدث فوق</button><span style="flex:1"></span><button class="linkbtn" id="writeBtn">＋ ملحوظة مكتوبة</button></div>
 
   <div class="due warn" id="pendingBanner" hidden></div>
   <div class="due" id="dueBanner" hidden></div>
@@ -290,8 +290,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v5';
-const VER_N = 5;
+const VER = 'v6';
+const VER_N = 6;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -359,7 +359,7 @@ function renderHome() {
   }
   list.innerHTML = arr.map(n => {
     const body = (n.text || '').trim();
-    const t1 = body ? esc(body) : '<span style="color:#a9a0a5">تسجيل صوتي من غير نص لسه</span>';
+    const t1 = body ? esc(body) : (n.audio ? '<span style="color:#a9a0a5">تسجيل صوتي من غير نص لسه</span>' : '<span style="color:#a9a0a5">ملحوظة فاضية</span>');
     const badges = [];
     if (n.audio) badges.push('<span class="badge rec">صوت</span>');
     if (n.status === 'pending') badges.push('<span class="badge">مستني النت</span>');
@@ -416,6 +416,11 @@ $('#setBtn').addEventListener('click', () => { backupInfo(); showView('set'); })
 $('#setBack').addEventListener('click', () => { renderHome(); showView('home'); });
 $('#noteBack').addEventListener('click', () => { renderHome(); showView('home'); });
 $('#fab').addEventListener('click', () => startRecording());
+$('#writeBtn').addEventListener('click', async () => {
+  const n = await createNote('', null, 'done', false);
+  renderHome(); renderNote(n.id, true);
+  setTimeout(() => { try { $('#noteText').focus(); } catch (e) {} }, 180);
+});
 
 /* ---------- recording ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
