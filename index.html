@@ -298,8 +298,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v12';
-const VER_N = 12;
+const VER = 'v13';
+const VER_N = 13;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -431,7 +431,7 @@ function restoreNav() {
   const stack = saved.filter(e => e && e.v && e.v !== 'rec');
   if (!stack.length) return false;
   if (stack.length === 1 && stack[0].v === 'home' && !(Number(stack[0].y) > 0)) return false;
-  nav = stack.length > 2 ? [stack[0], stack[stack.length - 1]] : stack;
+  nav = stack;
   nav.forEach(e => { e.y = Number(e.y) || 0; });
   // Put the history entries for the restored screen back too, so the phone's back
   // button walks out of it instead of closing the app. The browser keeps the depth of
