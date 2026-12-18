@@ -140,6 +140,7 @@ html[data-fs="lg"] body{zoom:1.16}
 .remrow label{font-size:12px; font-weight:700; color:var(--pink-d); white-space:nowrap}
 .remrow input[type=date],.remrow input[type=time]{border:0; background:transparent; font-size:13px; outline:none; min-width:0; padding:4px 0}
 .remrow input[type=date]{flex:1}
+.remrow input.bad{border-bottom:1.5px solid #b00020; color:#b00020}
 .remrow .clr{border:0; background:transparent; color:#b00020; font-size:11.5px; cursor:pointer; padding:4px}
 </style>
 </head>
@@ -231,10 +232,11 @@ html[data-fs="lg"] body{zoom:1.16}
   <textarea id="noteText" class="notetext" placeholder="اكتب أو عدّل الملحوظة…" spellcheck="false"></textarea>
   <div class="remrow">
     <label for="noteDue">تذكير</label>
-    <input type="date" id="noteDue">
+    <input type="text" id="noteDue" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr">
     <input type="time" id="noteTime">
     <button class="clr" id="noteDueClr" hidden>مسح</button>
   </div>
+  <div class="mini" id="dueErr" hidden style="color:#b00020; margin-top:6px"></div>
   <div id="noteAudioWrap" hidden>
     <div class="lbl">التسجيل الصوتي</div>
     <audio id="noteAudio" controls preload="metadata"></audio>
@@ -298,8 +300,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v13';
-const VER_N = 13;
+const VER = 'v14';
+const VER_N = 14;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -785,7 +787,9 @@ function renderNote(id, justSaved) {
   }
   const dd = $('#noteDue'), dt = $('#noteTime');
   if (dd) {
-    dd.value = n.due || '';
+    dd.value = isoToDMY(n.due);
+    dd.classList.remove('bad');
+    const de = $('#dueErr'); if (de) de.hidden = true;
     dt.value = n.dueTime || '';
     $('#noteDueClr').hidden = !n.due;
   }
@@ -812,19 +816,50 @@ $('#noteText').addEventListener('blur', async () => {
   clearTimeout(saveTimer); await putNote(n);
 });
 
+const arToLat = x => String(x == null ? '' : x).replace(/[٠-٩]/g, d => String(AR_D.indexOf(d)));
+function isoToDMY(iso) { if (!iso) return ''; const p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+function parseDMY(raw) {
+  const s = arToLat(raw).trim().replace(/[.\-\s]+/g, '/');
+  if (!s) return { empty: true };
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (!m) return { error: true };
+  let d = +m[1], mo = +m[2], y = +m[3];
+  if (y < 100) y += 2000;
+  if (d < 1 || d > 31 || mo < 1 || mo > 12) return { error: true };
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return { error: true };
+  return { iso: y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') };
+}
 async function saveDue() {
   const n = notes.find(x => x.id === currentId); if (!n) return;
-  const d = $('#noteDue').value, t = $('#noteTime').value;
-  n.due = d || null;
-  n.dueTime = d ? (t || '09:00') : '';
-  if (d) n.dueDone = false;
-  n.updated = Date.now();
+  const res = parseDMY($('#noteDue').value);
+  const err = $('#dueErr');
+  if (res.error) {
+    err.hidden = false;
+    err.textContent = 'التاريخ مش مظبوط. اكتبه يوم/شهر/سنة، زي 19/12/2026.';
+    $('#noteDue').classList.add('bad');
+    return;
+  }
+  err.hidden = true; $('#noteDue').classList.remove('bad');
+  if (res.empty) {
+    n.due = null; n.dueTime = ''; n.dueDone = false; n.updated = Date.now();
+    $('#noteTime').value = ''; $('#noteDueClr').hidden = true;
+    await putNote(n); renderHome();
+    return;
+  }
+  n.due = res.iso;
+  n.dueTime = $('#noteTime').value || '09:00';
+  n.dueDone = false; n.updated = Date.now();
+  $('#noteDue').value = isoToDMY(n.due);
+  $('#noteTime').value = n.dueTime;
+  $('#noteDueClr').hidden = false;
   await putNote(n);
-  $('#noteDueClr').hidden = !n.due;
   renderHome();
-  if (n.due) toast('اتحط تذكير: ' + fmtDue(n));
+  toast('اتحط تذكير: ' + fmtDue(n));
 }
 $('#noteDue').addEventListener('change', saveDue);
+$('#noteDue').addEventListener('blur', saveDue);
+$('#noteDue').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveDue(); } });
 $('#noteTime').addEventListener('change', saveDue);
 $('#noteDueClr').addEventListener('click', async () => {
   const n = notes.find(x => x.id === currentId); if (!n) return;
