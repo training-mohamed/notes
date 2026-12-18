@@ -131,7 +131,7 @@ html[data-fs="lg"] body{zoom:1.16}
 .rem.due{border-color:var(--pink-rule); background:var(--pink-wash); border-right-color:var(--pink)}
 .rem .num{font-weight:700; font-size:12.5px; color:var(--pink-d); background:#fff; border:1px solid var(--pink-rule); border-radius:8px; padding:2px 7px}
 .rem .mid{flex:1; min-width:0}
-.rem .t{font-size:13px; line-height:1.6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.rem .t{font-size:13px; line-height:1.6; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
 .rem .s{font-size:11px; color:var(--ink-2); margin-top:3px}
 .rem .act{border:1px solid #e0d3da; background:#fff; border-radius:8px; padding:7px 9px; font-size:11.5px; cursor:pointer; flex:0 0 auto}
 .badgecnt{position:absolute; top:-4px; left:-4px; background:var(--pink); color:#fff; font-size:10px; min-width:17px; height:17px; border-radius:9px; display:grid; place-items:center; padding:0 4px; font-weight:700}
@@ -290,8 +290,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v6';
-const VER_N = 6;
+const VER = 'v7';
+const VER_N = 7;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -1265,7 +1265,7 @@ async function init() {
   await metaSet('nextNum', nextNum);
   try { sortNew = (localStorage.getItem('vn.sort') || 'new') !== 'old'; } catch (e) {}
   $('#sortBtn').textContent = 'الترتيب: ' + (sortNew ? 'الأحدث فوق' : 'الأقدم فوق');
-  $('#verLine').textContent = toAr(notes.length) + ' ملحوظة على الجهاز · الإصدار ' + toAr(VER_N);
+  $('#verLine').textContent = 'الإصدار ' + toAr(VER_N);
   applyFs(lsGet(FS_KEY) || 'md');
   driveRender();
   checkNotifications();
