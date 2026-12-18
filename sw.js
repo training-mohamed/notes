@@ -1,4 +1,4 @@
-const CACHE = 'voicenotes-v4';
+const CACHE = 'voicenotes-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon192.png', './icon512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -9,6 +9,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // never cache cross-origin (the Google sign-in script must always be fresh)
+  try { if (new URL(req.url).origin !== self.location.origin) return; } catch (err) {}
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; })
