@@ -298,8 +298,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v9';
-const VER_N = 9;
+const VER = 'v10';
+const VER_N = 10;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -428,7 +428,7 @@ function restoreNav() {
   if (!saved || !Array.isArray(saved) || !saved.length) return false;
   const stack = saved.filter(e => e && e.v && e.v !== 'rec');
   if (!stack.length) return false;
-  if (stack.length === 1 && stack[0].v === 'home') return false;
+  if (stack.length === 1 && stack[0].v === 'home' && !(Number(stack[0].y) > 0)) return false;
   nav = stack.length > 2 ? [stack[0], stack[stack.length - 1]] : stack;
   nav.forEach(e => { e.y = Number(e.y) || 0; });
   try { history.replaceState({ d: 0 }, ''); for (let i = 1; i < nav.length; i++) history.pushState({ d: i }, ''); } catch (e) {}
