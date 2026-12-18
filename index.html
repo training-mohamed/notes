@@ -298,8 +298,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v10';
-const VER_N = 10;
+const VER = 'v11';
+const VER_N = 11;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -431,7 +431,16 @@ function restoreNav() {
   if (stack.length === 1 && stack[0].v === 'home' && !(Number(stack[0].y) > 0)) return false;
   nav = stack.length > 2 ? [stack[0], stack[stack.length - 1]] : stack;
   nav.forEach(e => { e.y = Number(e.y) || 0; });
-  try { history.replaceState({ d: 0 }, ''); for (let i = 1; i < nav.length; i++) history.pushState({ d: i }, ''); } catch (e) {}
+  // Put the history entries for the restored screen back too, so the phone's back
+  // button walks out of it instead of closing the app. The browser keeps the depth of
+  // the entry it restored (history.state.d), so only fill in what is actually missing.
+  try {
+    const have = (history.state && typeof history.state.d === 'number') ? history.state.d : 0;
+    const want = nav.length - 1;
+    if (have > want) { nav = nav.slice(nav.length - 1 - have); }
+    history.replaceState({ d: Math.min(have, want) }, '');
+    for (let i = Math.min(have, want) + 1; i <= want; i++) history.pushState({ d: i }, '');
+  } catch (e) {}
   return true;
 }
 
