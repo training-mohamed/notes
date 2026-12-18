@@ -293,6 +293,13 @@ html[data-fs="lg"] body{zoom:1.16}
   </div>
 
   <div class="card">
+    <h2>التحديث</h2>
+    <div class="mini" id="updVer" style="margin:0 0 8px"></div>
+    <button class="wide" id="updBtn">تحقق من التحديث</button>
+    <div class="mini" id="updInfo"></div>
+  </div>
+
+  <div class="card">
     <h2>الحدود بصراحة</h2>
     <ul class="limits">
       <li><b>تحويل الكلام لنص محتاج نت.</b> من غير نت التطبيق بيسجل الصوت وبيفرغه أول ما النت يرجع.</li>
@@ -307,8 +314,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v17';
-const VER_N = 17;
+const VER = 'v18';
+const VER_N = 18;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -1420,6 +1427,33 @@ $$('.driveSwitchBtn').forEach(el => el.addEventListener('click', async () => {
 $('#driveBackupBtn').addEventListener('click', driveBackupNow);
 $('#driveRestoreBtn').addEventListener('click', driveOpenList);
 
+/* ---------- force a fresh build ---------- */
+async function forceRefresh() {
+  if (!confirm('هعيد تحميل التطبيق من النت وأشيل أي نسخة قديمة محفوظة.\nملحوظاتك مش هتتمسح، هي محفوظة على تليفونك. أكمل؟')) return;
+  const btn = $('#updBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'بحدث…'; }
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) { try { await r.unregister(); } catch (e) {} }
+    }
+    if (window.caches && caches.keys) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch (e) {}
+  const u = new URL(location.href);
+  u.searchParams.set('v', String(Date.now()));
+  u.searchParams.delete('new');
+  location.replace(u.toString());
+}
+$('#updBtn').addEventListener('click', forceRefresh);
+function updInfo() {
+  const v = $('#updVer'), i = $('#updInfo');
+  if (v) v.innerHTML = 'الإصدار اللي شغال دلوقتي: <b>' + toAr(VER_N) + '</b>';
+  if (i) i.innerHTML = 'لو حسيت إن التطبيق واقف على نسخة قديمة، دوس «تحقق من التحديث». هيشيل أي نسخة محفوظة وينزل آخر نسخة، وملحوظاتك بتفضل زي ما هي.';
+}
+
 /* ---------- init ---------- */
 async function init() {
   try { notes = await allNotes(); } catch (e) { notes = []; }
@@ -1430,6 +1464,7 @@ async function init() {
   try { sortNew = (localStorage.getItem('vn.sort') || 'new') !== 'old'; } catch (e) {}
   $('#sortBtn').textContent = 'الترتيب: ' + (sortNew ? 'الأحدث فوق' : 'الأقدم فوق');
   $('#verLine').textContent = 'الإصدار ' + toAr(VER_N);
+  updInfo();
   applyFs(lsGet(FS_KEY) || 'md');
   driveRender();
   checkNotifications();
@@ -1446,7 +1481,7 @@ async function init() {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').then(reg => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
       reg.update().catch(() => {});
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') reg.update().catch(() => {});
