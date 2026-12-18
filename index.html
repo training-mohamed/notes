@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ملحوظاتي</title>
+<meta name="theme-color" content="#E3127E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ملحوظاتي">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon192.png">
+<link rel="apple-touch-icon" href="./icon192.png">
+<style>
+:root{
+  --pink:#E3127E; --pink-d:#B00A60; --pink-wash:#FCE4F1; --pink-rule:#E79CC2;
+  --ink:#151515; --ink-2:#4a4a4a; --line:#c9c9c9; --paper:#fff; --bg:#f2eef0;
+  --dead:52px; --pad:14px; --red:#b00020;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;
+  background:var(--bg); color:var(--ink); direction:rtl; font-size:15px;
+  -webkit-text-size-adjust:100%;
+}
+input,textarea,button{font-family:inherit; font-size:inherit; color:inherit}
+.view{max-width:640px; margin:0 auto; background:var(--paper); min-height:100vh;
+  padding:12px var(--pad) calc(96px + env(safe-area-inset-bottom)) var(--dead);}
+.topbar{display:flex; align-items:center; gap:8px; padding:2px 0 8px}
+.brand{display:flex; align-items:center; gap:8px; flex:1; min-width:0}
+.brand h1{font-size:18px; margin:0}
+.brand .sub{font-size:11.5px; color:var(--ink-2); margin-top:1px}
+.logo{display:block; border-radius:10px; flex:0 0 auto}
+.iconbtn{width:40px; height:40px; border-radius:12px; border:1px solid #e3d5dd; background:#fff;
+  display:grid; place-items:center; flex:0 0 auto; cursor:pointer; font-size:20px; line-height:1; color:#333; padding:0}
+.iconbtn:active{background:#faf2f6}
+.backbtn{border:1px solid #e0d3da; background:#fff; border-radius:10px; padding:9px 12px; font-size:13px; cursor:pointer; white-space:nowrap}
+.backbtn:active{background:#faf2f6}
+.searchbar{display:flex; align-items:center; gap:8px; border:1.5px solid #d9cbd3; border-radius:12px;
+  padding:0 10px; background:#fff; position:sticky; top:0; z-index:20; margin:0 0 8px}
+.searchbar:focus-within{border-color:var(--pink); box-shadow:0 0 0 3px rgba(227,18,126,.10)}
+.searchbar input{flex:1; min-width:0; border:0; background:transparent; padding:12px 0; outline:none; font-size:14px}
+.searchbar .x{border:0; background:transparent; font-size:20px; line-height:1; color:#8a8a8a; padding:6px; cursor:pointer}
+.sortbar{display:flex; align-items:center; justify-content:flex-start; margin:0 0 8px}
+.linkbtn{border:0; background:transparent; color:var(--pink-d); font-size:12px; padding:4px 0; cursor:pointer; text-decoration:underline}
+.due{background:var(--pink-wash); border:1px solid var(--pink-rule); border-radius:12px; padding:10px 12px;
+  margin:0 0 10px; font-size:13px; line-height:1.8}
+.due b{color:var(--pink-d)}
+.due.warn{background:#fff6e5; border-color:#e8c98a}
+.due.warn b{color:#8a5b00}
+.list{display:flex; flex-direction:column; gap:8px}
+.row{display:flex; align-items:flex-start; gap:10px; border:1px solid #e6dde2; border-right:4px solid var(--pink);
+  border-radius:12px; background:#fff; padding:10px 12px; cursor:pointer}
+.row:active{background:#fdf6fa}
+.row .num{font-weight:700; font-size:12.5px; color:var(--pink-d); white-space:nowrap;
+  background:var(--pink-wash); border:1px solid var(--pink-rule); border-radius:8px; padding:3px 7px}
+.row .mid{flex:1; min-width:0}
+.row .t1{font-size:14px; line-height:1.65; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical}
+.row .t2{font-size:11px; color:var(--ink-2); margin-top:5px; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.badge{font-size:10.5px; border-radius:6px; padding:1px 6px; border:1px solid #e8c98a; background:#fff6e5; color:#8a5b00}
+.badge.rec{border-color:var(--pink-rule); background:var(--pink-wash); color:var(--pink-d)}
+.empty{text-align:center; color:var(--ink-2); font-size:13px; padding:40px 10px; line-height:1.9}
+.fab{position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); right:16px; width:60px; height:60px;
+  border-radius:50%; border:0; background:var(--pink); color:#fff; display:grid; place-items:center;
+  box-shadow:0 6px 18px rgba(227,18,126,.38); cursor:pointer; z-index:30; padding:0}
+.fab:active{transform:scale(.96)}
+</style>
+
+/* ---- record screen ---- */
+.recwrap{display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 0 6px}
+.micbig{width:132px; height:132px; border-radius:50%; border:0; background:var(--pink); color:#fff;
+  display:grid; place-items:center; box-shadow:0 10px 28px rgba(227,18,126,.32); cursor:pointer; padding:0}
+.micbig:active{transform:scale(.97)}
+.micbig.on{animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(227,18,126,.42)}50%{box-shadow:0 0 0 20px rgba(227,18,126,0)}}
+.micbig.audio{background:var(--ink)}
+.timer{font-size:26px; font-weight:700; font-variant-numeric:tabular-nums}
+.recstate{font-size:13px; color:var(--ink-2); text-align:center; line-height:1.7}
+.live{min-height:110px; border:1px solid #e6dde2; border-radius:12px; padding:12px; background:#fffdfe;
+  font-size:15px; line-height:1.95; white-space:pre-wrap; margin:10px 0}
+.live .interim{color:#9a8f96}
+.live .ph{color:#a9a0a5; font-size:13.5px}
+.recbtns{display:flex; gap:8px}
+.primary{flex:1; border:0; background:var(--pink); color:#fff; border-radius:12px; padding:14px;
+  font-size:15px; font-weight:700; cursor:pointer}
+.primary:active{background:var(--pink-d)}
+.primary[disabled]{opacity:.45}
+.secondary{flex:1; border:1px solid #e0d3da; background:#fff; border-radius:12px; padding:14px; font-size:14px; cursor:pointer}
+.mini{font-size:12px; color:var(--ink-2); line-height:1.9; margin-top:10px}
+/* ---- note editor ---- */
+.notehead{display:flex; align-items:center; gap:10px; margin:2px 0 10px; flex-wrap:wrap}
+.notehead .num{font-weight:700; font-size:15px; color:var(--pink-d); background:var(--pink-wash);
+  border:1px solid var(--pink-rule); border-radius:9px; padding:4px 10px}
+.notehead .when{font-size:12px; color:var(--ink-2)}
+.notetext{width:100%; border:1px solid #e6dde2; border-radius:12px; padding:12px; background:#fffdfe;
+  outline:none; font-size:15.5px; line-height:1.95; resize:none; min-height:220px; display:block}
+.notetext:focus{border-color:var(--pink); box-shadow:0 0 0 3px rgba(227,18,126,.10)}
+.lbl{font-size:11.5px; color:var(--pink-d); font-weight:700; margin:14px 0 6px}
+audio{width:100%; margin:0 0 6px}
+/* ---- settings ---- */
+.card{border:1px solid #e6dde2; border-radius:12px; padding:12px; margin:0 0 12px; background:#fff}
+.card h2{font-size:14px; margin:0 0 8px}
+.card .wide{width:100%; border:1px solid #e0d3da; background:#fff; border-radius:10px; padding:12px;
+  font-size:14px; cursor:pointer; margin-bottom:8px; text-align:center}
+.card .wide.p{background:var(--pink); color:#fff; border-color:var(--pink); font-weight:700}
+.card .wide:active{opacity:.85}
+.limits{margin:0; padding:0 18px 0 0; font-size:12.5px; line-height:2; color:var(--ink-2)}
+.limits b{color:var(--ink)}
+.verline{font-size:11px; color:#8a8a8a; text-align:center; padding:6px 0 0}
+.toast{position:fixed; bottom:calc(88px + env(safe-area-inset-bottom)); right:50%; transform:translateX(50%);
+  background:#222; color:#fff; font-size:13px; padding:10px 16px; border-radius:20px; z-index:60; max-width:86vw; text-align:center}
+</style>
+</head>
+<body>
+<section id="home" class="view">
+  <div class="topbar">
+    <div class="brand">
+      <img class="logo" src="./icon192.png" width="34" height="34" alt="">
+      <div>
+        <h1>ملحوظاتي</h1>
+        <div class="sub" id="homeSub">ملحوظاتك على تليفونك</div>
+      </div>
+    </div>
+    <button class="iconbtn" id="setBtn" aria-label="الإعدادات">⋯</button>
+  </div>
+
+  <div class="searchbar">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto">
+      <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+    </svg>
+    <input id="q" type="search" autocomplete="off" placeholder="ابحث في الملحوظات أو برقمها">
+    <button class="x" id="clearQ" hidden aria-label="مسح">×</button>
+  </div>
+
+  <div class="sortbar"><button class="linkbtn" id="sortBtn">الترتيب: الأحدث فوق</button></div>
+
+  <div class="due warn" id="pendingBanner" hidden></div>
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty" hidden></div>
+
+  <button class="fab" id="fab" aria-label="ملحوظة جديدة">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+      <rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/>
+    </svg>
+  </button>
+</section>
+
+<section id="rec" class="view" hidden>
+  <div class="topbar">
+    <button class="backbtn" id="recCancel">إلغاء</button>
+    <div class="brand"><h1 id="recTitle">ملحوظة جديدة</h1></div>
+    <div style="width:6px"></div>
+  </div>
+
+  <div class="due warn" id="recBanner" hidden></div>
+
+  <div class="recwrap">
+    <button class="micbig" id="micBtn" aria-label="الميكروفون">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round">
+        <rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/>
+      </svg>
+    </button>
+    <div class="timer" id="recTimer">٠:٠٠</div>
+    <div class="recstate" id="recState">جاهز…</div>
+  </div>
+
+  <div class="live" id="liveText"><span class="ph">الكلام هيظهر هنا وهو بيتكتب.</span></div>
+
+  <div class="recbtns">
+    <button class="primary" id="recStop">خلص واحفظ</button>
+  </div>
+
+  <div class="mini">التفريغ (تحويل الكلام لنص) محتاج نت. لو النت قطع، التسجيل بيتحفظ صوت وبيتحول نص أول ما النت يرجع. لو سكت حوالي ٤ ثواني، التطبيق بيخلص ويحفظ لوحده.</div>
+</section>
+
+<section id="note" class="view" hidden>
+  <div class="topbar">
+    <button class="backbtn" id="noteBack">‹ كل الملحوظات</button>
+    <div class="brand"></div>
+    <button class="iconbtn" id="noteDel" aria-label="حذف الملحوظة">🗑</button>
+  </div>
+  <div class="notehead">
+    <div class="num" id="noteNum"></div>
+    <div class="when" id="noteWhen"></div>
+  </div>
+  <div class="due warn" id="noteWarn" hidden></div>
+  <textarea id="noteText" class="notetext" placeholder="اكتب أو عدّل الملحوظة…" spellcheck="false"></textarea>
+  <div id="noteAudioWrap" hidden>
+    <div class="lbl">التسجيل الصوتي</div>
+    <audio id="noteAudio" controls preload="metadata"></audio>
+  </div>
+  <div class="mini" id="noteSaved"></div>
+</section>
+
+<section id="set" class="view" hidden>
+  <div class="topbar">
+    <button class="backbtn" id="setBack">‹ رجوع</button>
+    <div class="brand"><h1>الإعدادات</h1></div>
+  </div>
+
+  <div class="card">
+    <h2>النسخة الاحتياطية</h2>
+    <button class="wide p" id="backupBtn">نسخة احتياطية (ملف واحد)</button>
+    <button class="wide" id="restoreBtn">استرجاع من ملف</button>
+    <input type="file" id="restoreInput" accept="application/json,.json" hidden>
+    <div class="mini" id="backupInfo"></div>
+    <div class="due warn" id="shareNote" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2>الحدود بصراحة</h2>
+    <ul class="limits">
+      <li><b>تحويل الكلام لنص محتاج نت.</b> من غير نت التطبيق بيسجل الصوت وبيفرغه أول ما النت يرجع.</li>
+      <li>التفريغ بيستخدم خدمة التعرف على الكلام بتاعة المتصفح (جوجل)، فمحتاج نت وقت التسجيل.</li>
+      <li>الملحوظات والتسجيلات <b>على تليفونك بس</b>. مفيش سيرفر ومفيش حساب.</li>
+      <li>لو مسحت التطبيق أو مسحت بيانات المتصفح، الملحوظات بتتمسح، فخلي عندك نسخة احتياطية.</li>
+    </ul>
+  </div>
+
+  <div class="verline" id="verLine"></div>
+</section>
+<script>
+"use strict";
+const VER = 'v1';
+const AR_D = '٠١٢٣٤٥٦٧٨٩';
+const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const fmtWhen = ts => { const d = new Date(ts), p = n => String(n).padStart(2,'0');
+  return toAr(p(d.getDate()) + '/' + p(d.getMonth()+1) + '/' + d.getFullYear() + ' · ' + p(d.getHours()) + ':' + p(d.getMinutes())); };
+const norm = s => String(s == null ? '' : s).toLowerCase()
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+  .replace(/[٠-٩]/g, d => String(AR_D.indexOf(d)))
+  .replace(/\s+/g, ' ').trim();
+
+/* ---------- storage ---------- */
+let db = null;
+function idb() {
+  return new Promise((res, rej) => {
+    if (db) return res(db);
+    const r = indexedDB.open('voicenotes', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('notes')) d.createObjectStore('notes', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'k' });
+    };
+    r.onsuccess = () => { db = r.result; res(db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function store(name, mode) { const d = await idb(); return d.transaction(name, mode).objectStore(name); }
+async function allNotes() { return req(await (await store('notes', 'readonly')).getAll()); }
+async function putNote(n) { return req((await store('notes', 'readwrite')).put(n)); }
+async function delNote(id) { return req((await store('notes', 'readwrite')).delete(id)); }
+async function clearNotes() { return req((await store('notes', 'readwrite')).clear()); }
+async function metaGet(k) { const v = await req((await store('meta', 'readonly')).get(k)); return v ? v.v : null; }
+async function metaSet(k, v) { return req((await store('meta', 'readwrite')).put({ k: k, v: v })); }
+
+/* ---------- state ---------- */
+let notes = [], q = '', sortNew = true, currentId = null, nextNum = 1, toastId = null;
+
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastId);
+  toastId = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+function showView(name) {
+  ['home', 'rec', 'note', 'set'].forEach(v => { const el = document.getElementById(v); if (el) el.hidden = (v !== name); });
+  window.scrollTo(0, 0);
+}
+
+/* ---------- home ---------- */
+function renderHome() {
+  const list = $('#list'), empty = $('#empty');
+  const needle = norm(q);
+  let arr = notes.slice().sort((a, b) => sortNew ? b.created - a.created : a.created - b.created);
+  if (needle) {
+    arr = arr.filter(n => {
+      const num = String(n.n || '');
+      return norm(n.text).indexOf(needle) >= 0 || num.indexOf(needle) >= 0 || toAr(num).indexOf(q.trim()) >= 0;
+    });
+  }
+  list.innerHTML = arr.map(n => {
+    const body = (n.text || '').trim();
+    const t1 = body ? esc(body) : '<span style="color:#a9a0a5">تسجيل صوتي من غير نص لسه</span>';
+    const badges = [];
+    if (n.audio) badges.push('<span class="badge rec">صوت</span>');
+    if (n.status === 'pending') badges.push('<span class="badge">مستني النت</span>');
+    if (n.auto) badges.push('<span class="badge">نص أوتوماتيك</span>');
+    return '<div class="row" data-id="' + n.id + '">' +
+      '<div class="num">' + toAr(n.n) + '</div>' +
+      '<div class="mid"><div class="t1">' + t1 + '</div>' +
+      '<div class="t2"><span>' + fmtWhen(n.created) + '</span>' + badges.join('') + '</div></div></div>';
+  }).join('');
+
+  const total = notes.length;
+  $('#homeSub').textContent = total ? toAr(total) + (total === 1 ? ' ملحوظة' : ' ملحوظة') + ' على تليفونك' : 'ملحوظاتك على تليفونك';
+  if (!arr.length) {
+    empty.hidden = false;
+    empty.innerHTML = total === 0
+      ? 'مفيش ملحوظات لسه.<br>دوس على الميكروفون تحت واتكلم، أو اعمل لونج بريس على أيقونة التطبيق واختار «ملحوظة جديدة».'
+      : 'مفيش ملحوظة فيها «' + esc(q) + '».';
+  } else { empty.hidden = true; }
+
+  const pend = notes.filter(n => n.status === 'pending' && n.audio).length;
+  const pb = $('#pendingBanner');
+  if (pend) {
+    pb.hidden = false;
+    pb.innerHTML = 'عندك <b>' + toAr(pend) + '</b> ملحوظة صوت مستنية تتحول نص. ' +
+      (navigator.onLine ? 'النت رجع، بجرب أفرّغها دلوقتي…' : 'أول ما النت يرجع هجرب أفرّغها لوحدي.');
+  } else { pb.hidden = true; }
+}
+
+$('#list').addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  renderNote(row.dataset.id, false);
+});
+$('#q').addEventListener('input', e => { q = e.target.value; $('#clearQ').hidden = !q; renderHome(); });
+$('#clearQ').addEventListener('click', () => { q = ''; $('#q').value = ''; $('#clearQ').hidden = true; renderHome(); $('#q').focus(); });
+$('#sortBtn').addEventListener('click', () => {
+  sortNew = !sortNew;
+  try { localStorage.setItem('vn.sort', sortNew ? 'new' : 'old'); } catch (e) {}
+  $('#sortBtn').textContent = 'الترتيب: ' + (sortNew ? 'الأحدث فوق' : 'الأقدم فوق');
+  renderHome();
+});
+$('#setBtn').addEventListener('click', () => { backupInfo(); showView('set'); });
+$('#setBack').addEventListener('click', () => { renderHome(); showView('home'); });
+$('#noteBack').addEventListener('click', () => { renderHome(); showView('home'); });
+$('#fab').addEventListener('click', () => startRecording());
+
+/* ---------- recording ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SILENCE_MS = 4200;          // forgiving: stops only after ~4s with no new words
+let recState = 'idle';            // idle | starting | listening | audio | saving
+let recognition = null, finalText = '', interimText = '', baseText = '';
+let lastWordAt = 0, recStartedAt = 0, tickId = null, restarts = 0;
+let mediaRec = null, audioChunks = [], micStream = null, audioCtx = null, analyser = null, levelBuf = null, lastLoudAt = 0;
+let finishing = false;
+
+const fullText = () => (baseText + ' ' + finalText + ' ' + interimText).replace(/\s+/g, ' ').trim();
+
+function renderLive() {
+  const box = $('#liveText');
+  const done = (baseText + ' ' + finalText).replace(/\s+/g, ' ').trim();
+  const inter = interimText.trim();
+  if (!done && !inter) { box.innerHTML = '<span class="ph">الكلام هيظهر هنا وهو بيتكتب.</span>'; return; }
+  box.innerHTML = esc(done) + (inter ? ' <span class="interim">' + esc(inter) + '</span>' : '');
+}
+
+function setState(kind, msg) {
+  const mic = $('#micBtn'), st = $('#recState');
+  mic.classList.toggle('on', kind === 'listening');
+  mic.classList.toggle('audio', kind === 'audio');
+  $('#recStop').disabled = (kind === 'saving');
+  if (msg) { st.textContent = msg; return; }
+  if (kind === 'starting') st.textContent = 'بجهز الميكروفون…';
+  else if (kind === 'listening') st.textContent = 'بسمعك… اتكلم براحتك';
+  else if (kind === 'audio') st.textContent = 'النت مقطوع، بسجل الصوت وهحوّله نص أول ما النت يرجع';
+  else if (kind === 'saving') st.textContent = 'بحفظ الملحوظة…';
+  else st.textContent = 'جاهز…';
+}
+
+function recBanner(msg, warn) {
+  const b = $('#recBanner');
+  if (!msg) { b.hidden = true; return; }
+  b.hidden = false; b.classList.toggle('warn', !!warn);
+  b.innerHTML = msg;
+}
+
+function tick() {
+  if (recState !== 'listening' && recState !== 'audio') return;
+  const secs = Math.floor((Date.now() - recStartedAt) / 1000);
+  $('#recTimer').textContent = toAr(Math.floor(secs / 60)) + ':' + toAr(String(secs % 60).padStart(2, '0'));
+  if (recState === 'listening') {
+    if (fullText() && Date.now() - lastWordAt > SILENCE_MS) stopRecording('silence');
+  } else if (recState === 'audio') {
+    if (levelLoud()) lastLoudAt = Date.now();
+    else if (Date.now() - lastLoudAt > SILENCE_MS && Date.now() - recStartedAt > 1800) stopRecording('silence');
+  }
+}
+
+function stopStream() {
+  try { if (micStream) micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  micStream = null;
+  try { if (audioCtx) audioCtx.close(); } catch (e) {}
+  audioCtx = null; analyser = null; levelBuf = null;
+}
+
+function levelLoud() {
+  if (!analyser) return true;
+  analyser.getByteTimeDomainData(levelBuf);
+  let peak = 0;
+  for (let i = 0; i < levelBuf.length; i++) { const v = Math.abs(levelBuf[i] - 128); if (v > peak) peak = v; }
+  return peak > 7;
+}
+
+function startLevelWatch(stream) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx();
+    const src = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+    levelBuf = new Uint8Array(analyser.fftSize);
+    lastLoudAt = Date.now();
+  } catch (e) { analyser = null; }
+}
+
+async function startRecording() {
+  if (recState !== 'idle') return;
+  finishing = false; userStopped = false;
+  baseText = ''; finalText = ''; interimText = ''; restarts = 0;
+  recStartedAt = Date.now(); lastWordAt = Date.now();
+  showView('rec'); recBanner('');
+  $('#recTimer').textContent = '٠:٠٠';
+  renderLive();
+  setState('starting');
+  clearInterval(tickId); tickId = setInterval(tick, 250);
+
+  if (!navigator.onLine) { recBanner('النت مقطوع دلوقتي: هسجل الصوت وأحاول أحوّله نص أول ما النت يرجع. التسجيل نفسه مش محتاج نت.', true); await startAudioRecording(); return; }
+  if (!SR) { recBanner('المتصفح ده مش بيدعم تحويل الكلام لنص، فهسجل الصوت بس.', true); await startAudioRecording(); return; }
+
+  let stream = null;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) {
+    recState = 'idle'; setState('idle', 'الميكروفون مقفول');
+    recBanner('محتاج إذن الميكروفون. من إعدادات المتصفح: المواقع ← الميكروفون ← اسمح للتطبيق. بعد كده اضغط «خلص واحفظ» وجرب تاني.', true);
+    return;
+  }
+  try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  startSpeech();
+}
+
+let userStopped = false;
+
+function startSpeechSession() {
+  try { recognition = new SR(); } catch (e) { startAudioRecording(); return; }
+  recognition.lang = 'ar-EG';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  recognition.onstart = () => {
+    if (recState === 'starting' || recState === 'listening') { recState = 'listening'; setState('listening'); }
+  };
+  recognition.onresult = e => {
+    let fin = '', inter = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const r = e.results[i];
+      const t = r[0] ? r[0].transcript : '';
+      if (r.isFinal) fin += t + ' '; else inter += t;
+    }
+    finalText = fin; interimText = inter;
+    lastWordAt = Date.now();
+    renderLive();
+  };
+  recognition.onerror = e => {
+    const err = e && e.error;
+    if (err === 'not-allowed' || err === 'service-not-allowed') {
+      recState = 'idle'; stopRecording('denied');
+      recBanner('الميكروفون مش مسموح للتطبيق. اسمح له من إعدادات المتصفح وجرب تاني.', true);
+    } else if (err === 'audio-capture') {
+      recBanner('مش لاقي ميكروفون شغال على الجهاز.', true);
+    }
+  };
+  recognition.onend = () => {
+    if (finishing) return;
+    baseText = (baseText + ' ' + finalText + ' ' + interimText).replace(/\s+/g, ' ').trim() + ' ';
+    finalText = ''; interimText = '';
+    renderLive();
+    if (recState !== 'listening' && recState !== 'starting') return;
+    if (userStopped) { finishSpeech(); return; }
+    if (fullText() && Date.now() - lastWordAt > SILENCE_MS) { stopRecording('silence'); return; }
+    if (!navigator.onLine) {
+      if (fullText()) { stopRecording('offline'); }
+      else { recBanner('النت قطع قبل ما أسمع كلام، هسجل الصوت وخلصه لما يرجع.', true); startAudioRecording(); }
+      return;
+    }
+    if (++restarts > 80) { stopRecording('limit'); return; }
+    setTimeout(() => {
+      if (recState === 'listening' && !finishing && !userStopped) {
+        try { recognition.start(); } catch (e) { setTimeout(() => { try { recognition.start(); } catch (e2) {} }, 400); }
+      }
+    }, 140);
+  };
+  try { recognition.start(); recState = 'listening'; setState('listening'); }
+  catch (e) { startAudioRecording(); }
+}
+
+function startSpeech() { startSpeechSession(); }
+
+async function startAudioRecording() {
+  if (!window.MediaRecorder) { recBanner('التسجيل الصوتي مش مدعوم في المتصفح ده.', true); recState = 'idle'; setState('idle'); clearInterval(tickId); return; }
+  try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { recState = 'idle'; setState('idle', 'الميكروفون مقفول'); recBanner('محتاج إذن الميكروفون.', true); clearInterval(tickId); return; }
+  startLevelWatch(micStream);
+  let mime = '';
+  try { if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mime = 'audio/webm;codecs=opus'; } catch (e) {}
+  try { mediaRec = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream); }
+  catch (e) { recState = 'idle'; setState('idle'); recBanner('مقدرتش أبدأ التسجيل الصوتي على الجهاز ده.', true); stopStream(); clearInterval(tickId); return; }
+  audioChunks = [];
+  mediaRec.ondataavailable = e => { if (e.data && e.data.size) audioChunks.push(e.data); };
+  mediaRec.onstop = async () => {
+    const type = (mediaRec && mediaRec.mimeType) || 'audio/webm';
+    const blob = new Blob(audioChunks, { type: type });
+    audioChunks = [];
+    stopStream();
+    clearInterval(tickId);
+    recState = 'saving'; setState('saving');
+    const text = fullText();
+    if (!blob.size && !text) { recState = 'idle'; setState('idle', 'مفيش تسجيل'); return; }
+    const n = await createNote(text, blob.size ? blob : null, text ? 'done' : 'pending', false);
+    recState = 'idle';
+    renderNote(n.id, true);
+    if (!text) setTimeout(transcribePending, 600);
+  };
+  mediaRec.start();
+  recState = 'audio'; setState('audio');
+}
+
+function stopRecording(reason) {
+  if (recState === 'idle' || recState === 'saving') return;
+  userStopped = true;
+  if (mediaRec && mediaRec.state && mediaRec.state !== 'inactive') {
+    try { mediaRec.stop(); return; } catch (e) {}
+  }
+  if (recognition) { try { recognition.stop(); } catch (e) {} }
+  setTimeout(() => { if (recState !== 'idle' && recState !== 'saving') finishSpeech(); }, 1400);
+}
+
+async function finishSpeech() {
+  if (recState === 'saving' || finishing) return;
+  finishing = true;
+  recState = 'saving'; setState('saving');
+  clearInterval(tickId); tickId = null;
+  const text = fullText();
+  try { if (recognition) { recognition.onend = null; recognition.abort(); } } catch (e) {}
+  recognition = null; stopStream();
+  if (!text) {
+    recState = 'idle'; finishing = false; setState('idle', 'ماسمعتش كلام');
+    recBanner('ماسمعتش حاجة. دوس على الميكروفون وجرب تاني.', true);
+    return;
+  }
+  const n = await createNote(text, null, 'done', false);
+  recState = 'idle'; finishing = false;
+  renderNote(n.id, true);
+}
+
+async function createNote(text, audio, status, auto) {
+  const n = {
+    id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    n: nextNum++, text: text || '', created: Date.now(), updated: Date.now(),
+    audio: audio || null, status: status || 'done', auto: !!auto
+  };
+  await putNote(n); await metaSet('nextNum', nextNum);
+  notes.push(n);
+  return n;
+}
+
+$('#micBtn').addEventListener('click', () => {
+  if (recState === 'listening' || recState === 'audio') stopRecording('tap');
+});
+$('#recStop').addEventListener('click', () => {
+  if (recState === 'listening' || recState === 'audio' || recState === 'starting') stopRecording('tap');
+  else { showView('home'); }
+});
+$('#recCancel').addEventListener('click', () => {
+  userStopped = true; finishing = true;
+  try { if (recognition) { recognition.onend = null; recognition.abort(); } } catch (e) {}
+  recognition = null;
+  if (mediaRec && mediaRec.state && mediaRec.state !== 'inactive') { try { mediaRec.onstop = null; mediaRec.stop(); } catch (e) {} }
+  mediaRec = null; audioChunks = [];
+  stopStream(); clearInterval(tickId); tickId = null;
+  recState = 'idle'; finishing = false; setState('idle');
+  renderHome(); showView('home');
+});
+
+/* ---------- note editor ---------- */
+let saveTimer = null, audioUrlId = null;
+function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.max(220, t.scrollHeight + 4) + 'px'; }
+
+function renderNote(id, justSaved) {
+  const n = notes.find(x => x.id === id);
+  if (!n) { renderHome(); showView('home'); return; }
+  currentId = id;
+  $('#noteNum').textContent = 'ملحوظة رقم ' + toAr(n.n);
+  $('#noteWhen').textContent = fmtWhen(n.created);
+  const ta = $('#noteText');
+  ta.value = n.text || '';
+  setTimeout(() => autoGrow(ta), 0);
+  const w = $('#noteWarn');
+  if (n.status === 'pending') {
+    w.hidden = false;
+    w.innerHTML = 'الملحوظة دي اتسجلت صوت والنت كان مقطوع. <b>هتتحول نص أول ما النت يرجع</b>. تقدر تسمعها تحت.' +
+      (navigator.onLine ? ' <button class="linkbtn" id="transNow">جرّب تفرّغها دلوقتي</button>' : '');
+  } else if (n.auto) {
+    w.hidden = false;
+    w.innerHTML = 'النص ده اتكتب أوتوماتيك من التسجيل الصوتي، <b>راجعه</b> وصحّح أي كلمة غلط.';
+  } else { w.hidden = true; }
+  const au = $('#noteAudio');
+  if (n.audio) {
+    $('#noteAudioWrap').hidden = false;
+    if (audioUrlId !== n.id) {
+      try { if (au.src) URL.revokeObjectURL(au.src); } catch (e) {}
+      au.src = URL.createObjectURL(n.audio);
+      audioUrlId = n.id;
+    }
+  } else {
+    $('#noteAudioWrap').hidden = true;
+    if (audioUrlId) { try { if (au.src) URL.revokeObjectURL(au.src); } catch (e) {} au.removeAttribute('src'); audioUrlId = null; }
+  }
+  $('#noteSaved').textContent = justSaved ? 'اتحفظت. أي تعديل بيتحفظ لوحده.' : '';
+  showView('note');
+  const tn = $('#transNow');
+  if (tn) tn.addEventListener('click', () => { transcribePending(true); });
+}
+
+$('#noteText').addEventListener('input', e => {
+  const n = notes.find(x => x.id === currentId); if (!n) return;
+  n.text = e.target.value; n.updated = Date.now();
+  autoGrow(e.target);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    await putNote(n);
+    $('#noteSaved').textContent = 'اتحفظ';
+    setTimeout(() => { if ($('#noteSaved').textContent === 'اتحفظ') $('#noteSaved').textContent = ''; }, 1600);
+  }, 500);
+});
+$('#noteText').addEventListener('blur', async () => {
+  const n = notes.find(x => x.id === currentId); if (!n) return;
+  clearTimeout(saveTimer); await putNote(n);
+});
+
+$('#noteDel').addEventListener('click', async () => {
+  const n = notes.find(x => x.id === currentId); if (!n) return;
+  if (!confirm('تحذف الملحوظة رقم ' + toAr(n.n) + '؟ مش هترجع تاني.')) return;
+  await delNote(n.id);
+  notes = notes.filter(x => x.id !== n.id);
+  currentId = null;
+  renderHome(); showView('home'); toast('اتمسحت');
+});
+
+/* ---------- audio -> text when the network returns ---------- */
+let transcribing = false;
+async function transcribePending(manual) {
+  if (transcribing || !navigator.onLine || !SR || recState !== 'idle') return;
+  const pend = notes.filter(n => n.status === 'pending' && n.audio);
+  if (!pend.length) { if (manual) toast('مفيش ملحوظات صوت مستنية'); return; }
+  transcribing = true;
+  renderHome();
+  if (manual) toast('بحاول أفرّغ ' + toAr(pend.length) + ' ملحوظة… سيب التليفون في مكان هادي');
+  for (const item of pend) {
+    try { await transcribeOne(item); } catch (e) {}
+    renderHome();
+    if (!$('#note').hidden && currentId) renderNote(currentId, false);
+  }
+  transcribing = false;
+  renderHome();
+  if (!$('#note').hidden && currentId) renderNote(currentId, false);
+  const left = notes.filter(n => n.status === 'pending').length;
+  if (manual) toast(left ? 'لسه فيه ' + toAr(left) + ' ملحوظة مااتفرغتش، تقدر تسمعها وتكتبها بإيدك' : 'خلصت التفريغ');
+}
+
+async function transcribeOne(item) {
+  const url = URL.createObjectURL(item.audio);
+  const audio = new Audio(url);
+  audio.volume = 1;
+  const text = await new Promise(resolve => {
+    let acc = '', done = false, guard = null, rec = null;
+    const finish = () => {
+      if (done) return; done = true;
+      clearTimeout(guard);
+      try { if (rec) { rec.onend = null; rec.abort(); } } catch (e) {}
+      try { audio.pause(); } catch (e) {}
+      resolve(acc.replace(/\s+/g, ' ').trim());
+    };
+    try { rec = new SR(); } catch (e) { resolve(''); return; }
+    rec.lang = 'ar-EG'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      let fin = '', inter = '';
+      for (let i = 0; i < e.results.length; i++) {
+        const r = e.results[i], t = r[0] ? r[0].transcript : '';
+        if (r.isFinal) fin += t + ' '; else inter += t;
+      }
+      acc = (fin + inter).replace(/\s+/g, ' ').trim();
+    };
+    rec.onerror = e => { if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) finish(); };
+    rec.onend = () => { setTimeout(finish, 500); };
+    audio.onended = () => setTimeout(finish, 1600);
+    guard = setTimeout(finish, 240000);
+    try { rec.start(); } catch (e) { done = true; resolve(''); return; }
+    audio.play().catch(() => setTimeout(finish, 400));
+  });
+  URL.revokeObjectURL(url);
+  if (!text) return;
+  const n = notes.find(x => x.id === item.id);
+  if (!n) return;
+  n.text = (n.text ? n.text + ' ' : '') + text;
+  n.status = 'done'; n.auto = true; n.updated = Date.now();
+  await putNote(n);
+}
+
+window.addEventListener('online', () => { renderHome(); setTimeout(() => transcribePending(false), 900); });
+window.addEventListener('offline', renderHome);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine) setTimeout(() => transcribePending(false), 600); });
+
+/* ---------- backup / restore ---------- */
+const blobToB64 = b => new Promise((res, rej) => {
+  const fr = new FileReader();
+  fr.onload = () => res(String(fr.result).split(',')[1] || '');
+  fr.onerror = () => rej(fr.error);
+  fr.readAsDataURL(b);
+});
+function b64ToBlob(b64, type) {
+  const bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: type || 'audio/webm' });
+}
+
+async function buildBackupFile() {
+  const arr = await allNotes();
+  const out = [];
+  for (const n of arr) {
+    out.push({
+      id: n.id, n: n.n, text: n.text || '', created: n.created, updated: n.updated,
+      status: n.status || 'done', auto: !!n.auto,
+      audioType: n.audio ? n.audio.type : null,
+      audio: n.audio ? await blobToB64(n.audio) : null
+    });
+  }
+  const payload = { app: 'voicenotes', v: 1, at: new Date().toISOString(), notes: out };
+  return new File([JSON.stringify(payload)], 'notes-backup-' + todayISO() + '.json', { type: 'application/json' });
+}
+
+function downloadFile(file) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 5000);
+}
+
+let lastBackupFile = null;
+async function doBackup() {
+  const btn = $('#backupBtn');
+  btn.disabled = true; btn.textContent = 'بجهز الملف…';
+  let file = null;
+  try { file = await buildBackupFile(); }
+  catch (e) { btn.disabled = false; btn.textContent = 'نسخة احتياطية (ملف واحد)'; alert('مقدرتش أجهز النسخة. جرب تاني.'); return; }
+  lastBackupFile = file;
+  btn.disabled = false; btn.textContent = 'نسخة احتياطية (ملف واحد)';
+  const canShare = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+  let shared = false;
+  if (canShare) {
+    try {
+      await navigator.share({ files: [file], title: 'نسخة احتياطية — ملحوظاتي', text: 'نسخة احتياطية من تطبيق ملحوظاتي' });
+      shared = true;
+    } catch (err) { shared = false; }
+  }
+  if (!shared) downloadFile(file);
+  await metaSet('lastBackup', Date.now());
+  backupInfo();
+  const sn = $('#shareNote');
+  sn.hidden = false;
+  sn.innerHTML = shared
+    ? '<b>النسخة اتبعتت.</b> اسم الملف: ' + esc(file.name)
+    : '<b>الملف نزل على تليفونك باسم ' + esc(file.name) + '</b> في مجلد التنزيلات (Downloads). من هناك تقدر تبعته هنا أو تحتفظ بيه.' +
+      (canShare ? ' <button class="linkbtn" id="shareAgain">جرّب تبعته من هنا</button>' : '');
+  const again = $('#shareAgain');
+  if (again) again.addEventListener('click', async () => {
+    try { await navigator.share({ files: [lastBackupFile], title: 'نسخة احتياطية — ملحوظاتي' }); sn.innerHTML = '<b>النسخة اتبعتت.</b>'; }
+    catch (e) { toast('المشاركة مش متاحة، الملف موجود في التنزيلات'); }
+  });
+}
+
+async function backupInfo() {
+  const ts = await metaGet('lastBackup');
+  const total = notes.length, withAudio = notes.filter(n => n.audio).length;
+  $('#backupInfo').innerHTML = (ts ? 'آخر نسخة احتياطية: ' + fmtWhen(ts) + '<br>' : 'لسه معملتش نسخة احتياطية.' + (total ? ' لو مسحت التطبيق، الملحوظات هتضيع.' : '') + '<br>') +
+    toAr(total) + ' ملحوظة محفوظة على الجهاز' + (withAudio ? '، منهم ' + toAr(withAudio) + ' فيها تسجيل صوتي' : '') + '.';
+}
+
+$('#backupBtn').addEventListener('click', doBackup);
+$('#restoreBtn').addEventListener('click', () => $('#restoreInput').click());
+$('#restoreInput').addEventListener('change', async e => {
+  const f = (e.target.files || [])[0]; e.target.value = '';
+  if (!f) return;
+  let data = null;
+  try { data = JSON.parse(await f.text()); } catch (err) { alert('الملف ده مش ملف نسخة احتياطية صالح.'); return; }
+  if (!data || data.app !== 'voicenotes' || !Array.isArray(data.notes)) { alert('الملف ده مش نسخة احتياطية من تطبيق ملحوظاتي.'); return; }
+  const cnt = data.notes.length;
+  if (!confirm('الاسترجاع هيمسح كل الملحوظات اللي على التطبيق دلوقتي ويحط مكانها ' + toAr(cnt) + ' ملحوظة من النسخة. تكمل؟')) return;
+  await clearNotes();
+  notes = [];
+  let maxn = 0;
+  for (const raw of data.notes) {
+    const audio = raw.audio ? b64ToBlob(raw.audio, raw.audioType || 'audio/webm') : null;
+    const n = {
+      id: raw.id || ('n' + Math.random().toString(36).slice(2)),
+      n: Number(raw.n) || 0,
+      text: raw.text || '',
+      created: Number(raw.created) || Date.now(),
+      updated: Number(raw.updated) || Date.now(),
+      audio: audio,
+      status: (raw.status === 'pending' && audio && !raw.text) ? 'pending' : 'done',
+      auto: !!raw.auto
+    };
+    if (!n.n) n.n = maxn + 1;
+    maxn = Math.max(maxn, n.n);
+    await putNote(n);
+    notes.push(n);
+  }
+  nextNum = Math.max(nextNum, maxn + 1);
+  await metaSet('nextNum', nextNum);
+  renderHome(); backupInfo(); showView('home');
+  toast('تم الاسترجاع: ' + toAr(cnt) + ' ملحوظة');
+});
+
+/* ---------- init ---------- */
+async function init() {
+  try { notes = await allNotes(); } catch (e) { notes = []; }
+  const stored = Number(await metaGet('nextNum')) || 1;
+  const maxN = notes.reduce((m, n) => Math.max(m, n.n || 0), 0);
+  nextNum = Math.max(1, stored, maxN + 1);
+  await metaSet('nextNum', nextNum);
+  try { sortNew = (localStorage.getItem('vn.sort') || 'new') !== 'old'; } catch (e) {}
+  $('#sortBtn').textContent = 'الترتيب: ' + (sortNew ? 'الأحدث فوق' : 'الأقدم فوق');
+  $('#verLine').textContent = 'الإصدار ' + VER + ' · ' + toAr(notes.length) + ' ملحوظة على الجهاز';
+  renderHome(); backupInfo(); showView('home');
+
+  const params = new URLSearchParams(location.search);
+  const auto = params.get('new') === '1';
+  if (auto) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  if (navigator.onLine) setTimeout(() => transcribePending(false), 1500);
+  if (auto) setTimeout(() => startRecording(), 250);
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+  });
+}
+
+init();
+</script>
+</body>
+</html>
