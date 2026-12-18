@@ -298,8 +298,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v8';
-const VER_N = 8;
+const VER = 'v9';
+const VER_N = 9;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -352,6 +352,87 @@ function toast(msg) {
 function showView(name) {
   ['home', 'rec', 'note', 'set', 'rems'].forEach(v => { const el = document.getElementById(v); if (el) el.hidden = (v !== name); });
   window.scrollTo(0, 0);
+}
+
+/* ---------- in-app navigation: back walks inside the app, and the app resumes where it was ---------- */
+let nav = [{ v: 'home', id: null, y: 0 }];
+let backToHomeAfterStop = false;
+const topEntry = () => nav[nav.length - 1];
+function persistNav() { try { sessionStorage.setItem('vn.nav', JSON.stringify(nav)); } catch (e) {} }
+function saveY() { const t = topEntry(); if (t) t.y = window.scrollY || 0; }
+function renderView(v, id, restoreY) {
+  if (v === 'note') {
+    if (!renderNote(id, false, true)) { nav = [{ v: 'home', id: null, y: 0 }]; v = 'home'; }
+  }
+  if (v === 'home') { renderHome(); showView('home'); }
+  else if (v === 'rems') renderRemsBody();
+  else if (v === 'set') { backupInfo(); showView('set'); }
+  else if (v === 'rec') showView('rec');
+  if (restoreY) { const y = topEntry().y || 0; setTimeout(() => { try { window.scrollTo(0, y); } catch (e) {} }, 40); }
+}
+function navTo(v, id) {
+  const t = topEntry();
+  if (t && t.v === v && (t.id || null) === (id || null)) { renderView(v, id, false); return; }
+  saveY();
+  nav.push({ v: v, id: id || null, y: 0 });
+  try { history.pushState({ d: nav.length - 1 }, ''); } catch (e) {}
+  persistNav();
+  renderView(v, id, false);
+}
+function navReplace(v, id) {
+  nav[nav.length - 1] = { v: v, id: id || null, y: 0 };
+  try { history.replaceState({ d: nav.length - 1 }, ''); } catch (e) {}
+  persistNav();
+  renderView(v, id, false);
+}
+function navBack() {
+  if (nav.length <= 1) return false;
+  nav.pop(); persistNav();
+  renderView(topEntry().v, topEntry().id, true);
+  return true;
+}
+function navHome() {
+  nav = [{ v: 'home', id: null, y: 0 }];
+  try { history.replaceState({ d: 0 }, ''); } catch (e) {}
+  persistNav(); renderHome(); showView('home');
+}
+function afterSave(n) {
+  if (backToHomeAfterStop) { backToHomeAfterStop = false; navHome(); toast('اتحفظت ملحوظة رقم ' + toAr(n.n)); return; }
+  navReplace('note', n.id);
+  $('#noteSaved').textContent = 'اتحفظت. أي تعديل بيتحفظ لوحده.';
+}
+window.addEventListener('popstate', () => {
+  const t = topEntry();
+  if (t && t.v === 'rec') {
+    backToHomeAfterStop = true;
+    try { stopRecording('back'); } catch (e) {}
+    nav.pop();
+    if (!nav.length) nav = [{ v: 'home', id: null, y: 0 }];
+    persistNav();
+    renderView(topEntry().v, topEntry().id, true);
+    return;
+  }
+  navBack();
+});
+let scrollSaveT = null;
+window.addEventListener('scroll', () => {
+  clearTimeout(scrollSaveT);
+  scrollSaveT = setTimeout(() => { saveY(); persistNav(); }, 250);
+}, { passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { saveY(); persistNav(); }
+});
+function restoreNav() {
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem('vn.nav') || 'null'); } catch (e) {}
+  if (!saved || !Array.isArray(saved) || !saved.length) return false;
+  const stack = saved.filter(e => e && e.v && e.v !== 'rec');
+  if (!stack.length) return false;
+  if (stack.length === 1 && stack[0].v === 'home') return false;
+  nav = stack.length > 2 ? [stack[0], stack[stack.length - 1]] : stack;
+  nav.forEach(e => { e.y = Number(e.y) || 0; });
+  try { history.replaceState({ d: 0 }, ''); for (let i = 1; i < nav.length; i++) history.pushState({ d: i }, ''); } catch (e) {}
+  return true;
 }
 
 /* ---------- home ---------- */
@@ -410,7 +491,7 @@ function renderHome() {
 
 $('#list').addEventListener('click', e => {
   const row = e.target.closest('.row'); if (!row) return;
-  renderNote(row.dataset.id, false);
+  navTo('note', row.dataset.id);
 });
 $('#q').addEventListener('input', e => { q = e.target.value; $('#clearQ').hidden = !q; renderHome(); });
 $('#clearQ').addEventListener('click', () => { q = ''; $('#q').value = ''; $('#clearQ').hidden = true; renderHome(); $('#q').focus(); });
@@ -420,13 +501,14 @@ $('#sortBtn').addEventListener('click', () => {
   $('#sortBtn').textContent = 'الترتيب: ' + (sortNew ? 'الأحدث فوق' : 'الأقدم فوق');
   renderHome();
 });
-$('#setBtn').addEventListener('click', () => { backupInfo(); showView('set'); });
-$('#setBack').addEventListener('click', () => { renderHome(); showView('home'); });
-$('#noteBack').addEventListener('click', () => { renderHome(); showView('home'); });
+$('#setBtn').addEventListener('click', () => navTo('set'));
+$('#setBack').addEventListener('click', () => { if (!navBack()) navHome(); });
+$('#noteBack').addEventListener('click', () => { if (!navBack()) navHome(); });
 $('#fab').addEventListener('click', () => startRecording());
 $('#writeBtn').addEventListener('click', async () => {
   const n = await createNote('', null, 'done', false);
-  renderHome(); renderNote(n.id, true);
+  navTo('note', n.id);
+  $('#noteSaved').textContent = 'اكتب الملحوظة، وبتتحفظ لوحدها.';
   setTimeout(() => { try { $('#noteText').focus(); } catch (e) {} }, 180);
 });
 
@@ -487,7 +569,7 @@ async function startRecording() {
   finishing = false; userStopped = false;
   baseText = ''; finalText = ''; interimText = ''; restarts = 0;
   recStartedAt = Date.now(); lastWordAt = Date.now();
-  showView('rec'); recBanner('');
+  navTo('rec'); recBanner('');
   $('#recTimer').textContent = '٠:٠٠';
   renderLive();
   setState('starting');
@@ -584,7 +666,7 @@ async function startAudioRecording() {
     if (!blob.size && !text) { recState = 'idle'; setState('idle', 'مفيش تسجيل'); return; }
     const n = await createNote(text, blob.size ? blob : null, text ? 'done' : 'pending', false);
     recState = 'idle';
-    renderNote(n.id, true);
+    afterSave(n);
     if (!text) setTimeout(transcribePending, 600);
   };
   mediaRec.start();
@@ -616,7 +698,7 @@ async function finishSpeech() {
   }
   const n = await createNote(text, null, 'done', false);
   recState = 'idle'; finishing = false;
-  renderNote(n.id, true);
+  afterSave(n);
 }
 
 async function createNote(text, audio, status, auto) {
@@ -636,7 +718,7 @@ $('#micBtn').addEventListener('click', () => {
 });
 $('#recStop').addEventListener('click', () => {
   if (recState === 'listening' || recState === 'audio' || recState === 'starting') stopRecording('tap');
-  else { showView('home'); }
+  else { navHome(); }
 });
 $('#recCancel').addEventListener('click', () => {
   userStopped = true; finishing = true;
@@ -646,7 +728,7 @@ $('#recCancel').addEventListener('click', () => {
   mediaRec = null; audioChunks = [];
   stopStream(); clearInterval(tickId); tickId = null;
   recState = 'idle'; finishing = false; setState('idle');
-  renderHome(); showView('home');
+  navHome();
 });
 
 /* ---------- note editor ---------- */
@@ -655,7 +737,7 @@ function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.max(220, t
 
 function renderNote(id, justSaved) {
   const n = notes.find(x => x.id === id);
-  if (!n) { renderHome(); showView('home'); return; }
+  if (!n) { renderHome(); showView('home'); return false; }
   currentId = id;
   $('#noteNum').textContent = 'ملحوظة رقم ' + toAr(n.n);
   $('#noteWhen').textContent = fmtWhen(n.created);
@@ -693,6 +775,7 @@ function renderNote(id, justSaved) {
   showView('note');
   const tn = $('#transNow');
   if (tn) tn.addEventListener('click', () => { transcribePending(true); });
+  return true;
 }
 
 $('#noteText').addEventListener('input', e => {
@@ -738,7 +821,7 @@ $('#noteDel').addEventListener('click', async () => {
   await delNote(n.id);
   notes = notes.filter(x => x.id !== n.id);
   currentId = null;
-  renderHome(); showView('home'); toast('اتمسحت');
+  navHome(); toast('اتمسحت');
 });
 
 /* ---------- audio -> text when the network returns ---------- */
@@ -908,7 +991,7 @@ async function applyRestore(data) {
   }
   nextNum = Math.max(nextNum, maxn + 1);
   await metaSet('nextNum', nextNum);
-  renderHome(); backupInfo(); showView('home');
+  backupInfo(); navHome();
   return cnt;
 }
 
@@ -967,7 +1050,7 @@ function downloadICS(n) {
   setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 4000);
 }
 
-function renderRems() {
+function renderRemsBody() {
   showView('rems');
   const box = $('#allRems');
   const all = dueList();
@@ -992,6 +1075,7 @@ function renderRems() {
   $('#notifBtn').hidden = ('Notification' in window) && Notification.permission === 'granted';
 }
 
+function renderRems() { navTo('rems'); }
 $('#allRems').addEventListener('click', async e => {
   const row = e.target.closest('.rem'); if (!row) return;
   const n = notes.find(x => x.id === row.dataset.id); if (!n) return;
@@ -999,17 +1083,17 @@ $('#allRems').addEventListener('click', async e => {
   if (act === 'cal') { downloadICS(n); toast('نزل ملف التذكير، افتحه من التنزيلات ← إضافة إلى التقويم'); return; }
   if (act === 'done') {
     n.dueDone = true; n.updated = Date.now(); await putNote(n);
-    renderRems(); renderHome(); toast('اتعلم عليه تم');
+    renderRemsBody(); renderHome(); toast('اتعلم عليه تم');
     return;
   }
-  renderNote(n.id, false);
+  navTo('note', n.id);
 });
-$('#remsBack').addEventListener('click', () => { renderHome(); showView('home'); });
+$('#remsBack').addEventListener('click', () => { if (!navBack()) navHome(); });
 $('#bell').addEventListener('click', renderRems);
 $('#notifBtn').addEventListener('click', async () => {
   if (!('Notification' in window)) { alert('المتصفح ده مش بيدعم التنبيهات.'); return; }
   try { await Notification.requestPermission(); } catch (e) {}
-  renderRems(); checkNotifications();
+  renderRemsBody(); checkNotifications();
 });
 
 let notified = {};
@@ -1278,7 +1362,8 @@ async function init() {
   driveRender();
   checkNotifications();
   setInterval(() => { try { checkNotifications(); } catch (e) {} }, 60000);
-  renderHome(); backupInfo(); showView('home');
+  if (restoreNav()) { renderView(topEntry().v, topEntry().id, true); }
+  else { nav = [{ v: 'home', id: null, y: 0 }]; try { history.replaceState({ d: 0 }, ''); } catch (e) {} renderHome(); showView('home'); }
 
   const params = new URLSearchParams(location.search);
   const auto = params.get('new') === '1';
