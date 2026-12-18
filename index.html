@@ -66,7 +66,6 @@ input,textarea,button{font-family:inherit; font-size:inherit; color:inherit}
   border-radius:50%; border:0; background:var(--pink); color:#fff; display:grid; place-items:center;
   box-shadow:0 6px 18px rgba(227,18,126,.38); cursor:pointer; z-index:30; padding:0}
 .fab:active{transform:scale(.96)}
-</style>
 
 /* ---- record screen ---- */
 .recwrap{display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 0 6px}
@@ -224,7 +223,7 @@ audio{width:100%; margin:0 0 6px}
 </section>
 <script>
 "use strict";
-const VER = 'v2';
+const VER = 'v3';
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
