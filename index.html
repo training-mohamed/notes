@@ -298,8 +298,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v11';
-const VER_N = 11;
+const VER = 'v12';
+const VER_N = 12;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -357,6 +357,7 @@ function showView(name) {
 /* ---------- in-app navigation: back walks inside the app, and the app resumes where it was ---------- */
 let nav = [{ v: 'home', id: null, y: 0 }];
 let backToHomeAfterStop = false;
+let aligningHistory = false;
 const topEntry = () => nav[nav.length - 1];
 function persistNav() { try { sessionStorage.setItem('vn.nav', JSON.stringify(nav)); } catch (e) {} }
 function saveY() { const t = topEntry(); if (t) t.y = window.scrollY || 0; }
@@ -402,6 +403,7 @@ function afterSave(n) {
   $('#noteSaved').textContent = 'اتحفظت. أي تعديل بيتحفظ لوحده.';
 }
 window.addEventListener('popstate', () => {
+  if (aligningHistory) return;
   const t = topEntry();
   if (t && t.v === 'rec') {
     backToHomeAfterStop = true;
@@ -437,9 +439,16 @@ function restoreNav() {
   try {
     const have = (history.state && typeof history.state.d === 'number') ? history.state.d : 0;
     const want = nav.length - 1;
-    if (have > want) { nav = nav.slice(nav.length - 1 - have); }
-    history.replaceState({ d: Math.min(have, want) }, '');
-    for (let i = Math.min(have, want) + 1; i <= want; i++) history.pushState({ d: i }, '');
+    if (have < want) {
+      history.replaceState({ d: have }, '');
+      for (let i = have + 1; i <= want; i++) history.pushState({ d: i }, '');
+    } else if (have > want) {
+      // the browser kept more entries than the screens we restored: drop the extras so
+      // back never needs a wasted press, and ignore the popstate that comes with it
+      aligningHistory = true;
+      history.go(want - have);
+      setTimeout(() => { aligningHistory = false; }, 700);
+    }
   } catch (e) {}
   return true;
 }
