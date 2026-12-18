@@ -75,7 +75,7 @@ input,textarea,button{font-family:inherit; font-size:inherit; color:inherit}
 .micbig.on{animation:pulse 1.5s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(227,18,126,.42)}50%{box-shadow:0 0 0 20px rgba(227,18,126,0)}}
 .micbig.audio{background:var(--ink)}
-.timer{font-size:26px; font-weight:700; font-variant-numeric:tabular-nums}
+.timer{font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; direction:ltr; unicode-bidi:isolate}
 .recstate{font-size:13px; color:var(--ink-2); text-align:center; line-height:1.7}
 .live{min-height:110px; border:1px solid #e6dde2; border-radius:12px; padding:12px; background:#fffdfe;
   font-size:15px; line-height:1.95; white-space:pre-wrap; margin:10px 0}
@@ -177,9 +177,9 @@ audio{width:100%; margin:0 0 6px}
 
 <section id="note" class="view" hidden>
   <div class="topbar">
-    <button class="backbtn" id="noteBack">‹ كل الملحوظات</button>
+    <button class="backbtn" id="noteBack">› كل الملحوظات</button>
     <div class="brand"></div>
-    <button class="iconbtn" id="noteDel" aria-label="حذف الملحوظة">🗑</button>
+    <button class="iconbtn" id="noteDel" aria-label="حذف الملحوظة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b00020" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10.5 11v5.5"/><path d="M13.5 11v5.5"/></svg></button>
   </div>
   <div class="notehead">
     <div class="num" id="noteNum"></div>
@@ -196,7 +196,7 @@ audio{width:100%; margin:0 0 6px}
 
 <section id="set" class="view" hidden>
   <div class="topbar">
-    <button class="backbtn" id="setBack">‹ رجوع</button>
+    <button class="backbtn" id="setBack">› رجوع</button>
     <div class="brand"><h1>الإعدادات</h1></div>
   </div>
 
@@ -223,7 +223,8 @@ audio{width:100%; margin:0 0 6px}
 </section>
 <script>
 "use strict";
-const VER = 'v3';
+const VER = 'v4';
+const VER_N = 4;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -804,7 +805,7 @@ async function init() {
   await metaSet('nextNum', nextNum);
   try { sortNew = (localStorage.getItem('vn.sort') || 'new') !== 'old'; } catch (e) {}
   $('#sortBtn').textContent = 'الترتيب: ' + (sortNew ? 'الأحدث فوق' : 'الأقدم فوق');
-  $('#verLine').textContent = 'الإصدار ' + VER + ' · ' + toAr(notes.length) + ' ملحوظة على الجهاز';
+  $('#verLine').textContent = toAr(notes.length) + ' ملحوظة على الجهاز · الإصدار ' + toAr(VER_N);
   renderHome(); backupInfo(); showView('home');
 
   const params = new URLSearchParams(location.search);
