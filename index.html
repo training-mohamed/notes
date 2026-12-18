@@ -11,6 +11,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon192.png">
 <link rel="apple-touch-icon" href="./icon192.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{
   --pink:#E3127E; --pink-d:#B00A60; --pink-wash:#FCE4F1; --pink-rule:#E79CC2;
@@ -102,6 +103,7 @@ audio{width:100%; margin:0 0 6px}
 /* ---- settings ---- */
 .card{border:1px solid #e6dde2; border-radius:12px; padding:12px; margin:0 0 12px; background:#fff}
 .card h2{font-size:14px; margin:0 0 8px}
+.wide{width:100%; border:1px solid #e0d3da; background:#fff; border-radius:10px; padding:12px; font-size:14px; cursor:pointer; margin-bottom:8px; text-align:center}
 .card .wide{width:100%; border:1px solid #e0d3da; background:#fff; border-radius:10px; padding:12px;
   font-size:14px; cursor:pointer; margin-bottom:8px; text-align:center}
 .card .wide.p{background:var(--pink); color:#fff; border-color:var(--pink); font-weight:700}
@@ -111,6 +113,33 @@ audio{width:100%; margin:0 0 6px}
 .verline{font-size:11px; color:#8a8a8a; text-align:center; padding:6px 0 0}
 .toast{position:fixed; bottom:calc(88px + env(safe-area-inset-bottom)); right:50%; transform:translateX(50%);
   background:#222; color:#fff; font-size:13px; padding:10px 16px; border-radius:20px; z-index:60; max-width:86vw; text-align:center}
+
+/* ---- text size (whole app scales, the 1cm dead strip stays 1cm) ---- */
+html[data-fs="sm"]{--dead:57px}
+html[data-fs="sm"] body{zoom:.92}
+html[data-fs="lg"]{--dead:45px}
+html[data-fs="lg"] body{zoom:1.16}
+.fsrow{display:flex; gap:8px; margin:0 0 6px}
+.fsbtn{flex:1; border:1px solid #e0d3da; background:#fff; border-radius:10px; padding:10px; font-size:13px; cursor:pointer}
+.fsbtn.on{border-color:var(--pink); background:var(--pink-wash); color:var(--pink-d); font-weight:700}
+/* ---- drive ---- */
+.drvrow{display:flex; align-items:center; gap:8px; width:100%; border:1px solid #e0d3da; background:#fff; border-radius:10px; padding:10px; margin-bottom:6px; text-align:right; cursor:pointer}
+.drvrow .n{flex:1; min-width:0; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.drvrow .d{font-size:11px; color:var(--ink-2)}
+/* ---- reminders ---- */
+.rem{display:flex; align-items:center; gap:8px; border:1px solid #e6dde2; border-right:4px solid var(--pink-rule); border-radius:12px; background:#fff; padding:10px 12px; margin-bottom:8px}
+.rem.due{border-color:var(--pink-rule); background:var(--pink-wash); border-right-color:var(--pink)}
+.rem .num{font-weight:700; font-size:12.5px; color:var(--pink-d); background:#fff; border:1px solid var(--pink-rule); border-radius:8px; padding:2px 7px}
+.rem .mid{flex:1; min-width:0}
+.rem .t{font-size:13px; line-height:1.6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.rem .s{font-size:11px; color:var(--ink-2); margin-top:3px}
+.rem .act{border:1px solid #e0d3da; background:#fff; border-radius:8px; padding:7px 9px; font-size:11.5px; cursor:pointer; flex:0 0 auto}
+.badgecnt{position:absolute; top:-4px; left:-4px; background:var(--pink); color:#fff; font-size:10px; min-width:17px; height:17px; border-radius:9px; display:grid; place-items:center; padding:0 4px; font-weight:700}
+.remrow{display:flex; align-items:center; gap:6px; border:1px solid #e6dde2; border-radius:12px; padding:6px 10px; margin:12px 0 0; background:#fffdfe}
+.remrow label{font-size:12px; font-weight:700; color:var(--pink-d); white-space:nowrap}
+.remrow input[type=date],.remrow input[type=time]{border:0; background:transparent; font-size:13px; outline:none; min-width:0; padding:4px 0}
+.remrow input[type=date]{flex:1}
+.remrow .clr{border:0; background:transparent; color:#b00020; font-size:11.5px; cursor:pointer; padding:4px}
 </style>
 </head>
 <body>
@@ -123,6 +152,10 @@ audio{width:100%; margin:0 0 6px}
         <div class="sub" id="homeSub">ملحوظاتك على تليفونك</div>
       </div>
     </div>
+    <button class="iconbtn" id="bell" aria-label="التذكيرات">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#151515" stroke-width="1.8" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <span class="badgecnt" id="bellBadge" hidden>0</span>
+    </button>
     <button class="iconbtn" id="setBtn" aria-label="الإعدادات">⋯</button>
   </div>
 
@@ -137,6 +170,7 @@ audio{width:100%; margin:0 0 6px}
   <div class="sortbar"><button class="linkbtn" id="sortBtn">الترتيب: الأحدث فوق</button></div>
 
   <div class="due warn" id="pendingBanner" hidden></div>
+  <div class="due" id="dueBanner" hidden></div>
   <div class="list" id="list"></div>
   <div class="empty" id="empty" hidden></div>
 
@@ -187,11 +221,27 @@ audio{width:100%; margin:0 0 6px}
   </div>
   <div class="due warn" id="noteWarn" hidden></div>
   <textarea id="noteText" class="notetext" placeholder="اكتب أو عدّل الملحوظة…" spellcheck="false"></textarea>
+  <div class="remrow">
+    <label for="noteDue">تذكير</label>
+    <input type="date" id="noteDue">
+    <input type="time" id="noteTime">
+    <button class="clr" id="noteDueClr" hidden>مسح</button>
+  </div>
   <div id="noteAudioWrap" hidden>
     <div class="lbl">التسجيل الصوتي</div>
     <audio id="noteAudio" controls preload="metadata"></audio>
   </div>
   <div class="mini" id="noteSaved"></div>
+</section>
+
+<section id="rems" class="view" hidden>
+  <div class="topbar">
+    <button class="backbtn" id="remsBack">› رجوع</button>
+    <div class="brand"><h1>التذكيرات</h1></div>
+  </div>
+  <div class="mini" id="notifNote" style="margin:0 0 8px"></div>
+  <button class="wide" id="notifBtn" style="margin:0 0 12px">تشغيل التنبيهات</button>
+  <div id="allRems"></div>
 </section>
 
 <section id="set" class="view" hidden>
@@ -201,9 +251,25 @@ audio{width:100%; margin:0 0 6px}
   </div>
 
   <div class="card">
+    <h2>حجم الخط</h2>
+    <div class="fsrow">
+      <button class="fsbtn" data-fs="sm">أصغر</button>
+      <button class="fsbtn" data-fs="md">عادي</button>
+      <button class="fsbtn" data-fs="lg">أكبر</button>
+    </div>
+    <div class="mini">الخط بيتغير في التطبيق كله، والاختيار بيفضل محفوظ.</div>
+  </div>
+
+  <div class="card">
     <h2>النسخة الاحتياطية</h2>
-    <button class="wide p" id="backupBtn">نسخة احتياطية (ملف واحد)</button>
-    <button class="wide" id="restoreBtn">استرجاع من ملف</button>
+    <div class="mini driveInfo" style="margin:0 0 8px"></div>
+    <button class="wide driveSignIn" id="driveSignIn">تسجيل الدخول بجوجل</button>
+    <button class="wide driveSwitchBtn" id="driveSwitchBtn" hidden>تغيير حساب جوجل درايف</button>
+    <button class="wide p" id="driveBackupBtn">نسخة احتياطية على درايف</button>
+    <button class="wide" id="driveRestoreBtn">استرجاع من درايف</button>
+    <div id="driveFiles"></div>
+    <button class="wide" id="backupBtn" style="margin-top:8px">حفظ نسخة كملف على تليفونك</button>
+    <button class="wide" id="restoreBtn">استرجاع من ملف على تليفونك</button>
     <input type="file" id="restoreInput" accept="application/json,.json" hidden>
     <div class="mini" id="backupInfo"></div>
     <div class="due warn" id="shareNote" hidden></div>
@@ -214,7 +280,8 @@ audio{width:100%; margin:0 0 6px}
     <ul class="limits">
       <li><b>تحويل الكلام لنص محتاج نت.</b> من غير نت التطبيق بيسجل الصوت وبيفرغه أول ما النت يرجع.</li>
       <li>التفريغ بيستخدم خدمة التعرف على الكلام بتاعة المتصفح (جوجل)، فمحتاج نت وقت التسجيل.</li>
-      <li>الملحوظات والتسجيلات <b>على تليفونك بس</b>. مفيش سيرفر ومفيش حساب.</li>
+      <li>الملحوظات والتسجيلات <b>على تليفونك بس</b>. مفيش سيرفر، والنسخة على درايف بتروح لحسابك انت.</li>
+      <li>النسخة على درايف بتشوف بس الملف اللي التطبيق بيعمله، مش أي ملف تاني في درايفك.</li>
       <li>لو مسحت التطبيق أو مسحت بيانات المتصفح، الملحوظات بتتمسح، فخلي عندك نسخة احتياطية.</li>
     </ul>
   </div>
@@ -223,8 +290,8 @@ audio{width:100%; margin:0 0 6px}
 </section>
 <script>
 "use strict";
-const VER = 'v4';
-const VER_N = 4;
+const VER = 'v5';
+const VER_N = 5;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
@@ -275,7 +342,7 @@ function toast(msg) {
 }
 
 function showView(name) {
-  ['home', 'rec', 'note', 'set'].forEach(v => { const el = document.getElementById(v); if (el) el.hidden = (v !== name); });
+  ['home', 'rec', 'note', 'set', 'rems'].forEach(v => { const el = document.getElementById(v); if (el) el.hidden = (v !== name); });
   window.scrollTo(0, 0);
 }
 
@@ -311,6 +378,18 @@ function renderHome() {
       ? 'مفيش ملحوظات لسه.<br>دوس على الميكروفون تحت واتكلم، أو اعمل لونج بريس على أيقونة التطبيق واختار «ملحوظة جديدة».'
       : 'مفيش ملحوظة فيها «' + esc(q) + '».';
   } else { empty.hidden = true; }
+
+  const dueN = notes.filter(isDue);
+  const bb = $('#bellBadge');
+  if (bb) { bb.hidden = !dueN.length; bb.textContent = toAr(dueN.length); }
+  const db = $('#dueBanner');
+  if (db) {
+    if (dueN.length) {
+      db.hidden = false;
+      db.innerHTML = '<b>' + toAr(dueN.length) + ' تذكير مستحق</b><ul>' + dueN.slice(0, 3).map(n =>
+        '<li>ملحوظة ' + toAr(n.n) + ': ' + esc((n.text || 'تسجيل صوتي').slice(0, 60)) + '</li>').join('') + '</ul>';
+    } else db.hidden = true;
+  }
 
   const pend = notes.filter(n => n.status === 'pending' && n.audio).length;
   const pb = $('#pendingBanner');
@@ -531,7 +610,8 @@ async function createNote(text, audio, status, auto) {
   const n = {
     id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     n: nextNum++, text: text || '', created: Date.now(), updated: Date.now(),
-    audio: audio || null, status: status || 'done', auto: !!auto
+    audio: audio || null, status: status || 'done', auto: !!auto,
+    due: null, dueTime: '', dueDone: false
   };
   await putNote(n); await metaSet('nextNum', nextNum);
   notes.push(n);
@@ -590,6 +670,12 @@ function renderNote(id, justSaved) {
     $('#noteAudioWrap').hidden = true;
     if (audioUrlId) { try { if (au.src) URL.revokeObjectURL(au.src); } catch (e) {} au.removeAttribute('src'); audioUrlId = null; }
   }
+  const dd = $('#noteDue'), dt = $('#noteTime');
+  if (dd) {
+    dd.value = n.due || '';
+    dt.value = n.dueTime || '';
+    $('#noteDueClr').hidden = !n.due;
+  }
   $('#noteSaved').textContent = justSaved ? 'اتحفظت. أي تعديل بيتحفظ لوحده.' : '';
   showView('note');
   const tn = $('#transNow');
@@ -610,6 +696,27 @@ $('#noteText').addEventListener('input', e => {
 $('#noteText').addEventListener('blur', async () => {
   const n = notes.find(x => x.id === currentId); if (!n) return;
   clearTimeout(saveTimer); await putNote(n);
+});
+
+async function saveDue() {
+  const n = notes.find(x => x.id === currentId); if (!n) return;
+  const d = $('#noteDue').value, t = $('#noteTime').value;
+  n.due = d || null;
+  n.dueTime = d ? (t || '09:00') : '';
+  if (d) n.dueDone = false;
+  n.updated = Date.now();
+  await putNote(n);
+  $('#noteDueClr').hidden = !n.due;
+  renderHome();
+  if (n.due) toast('اتحط تذكير: ' + fmtDue(n));
+}
+$('#noteDue').addEventListener('change', saveDue);
+$('#noteTime').addEventListener('change', saveDue);
+$('#noteDueClr').addEventListener('click', async () => {
+  const n = notes.find(x => x.id === currentId); if (!n) return;
+  n.due = null; n.dueTime = ''; n.dueDone = false; n.updated = Date.now();
+  $('#noteDue').value = ''; $('#noteTime').value = ''; $('#noteDueClr').hidden = true;
+  await putNote(n); renderHome();
 });
 
 $('#noteDel').addEventListener('click', async () => {
@@ -705,6 +812,7 @@ async function buildBackupFile() {
     out.push({
       id: n.id, n: n.n, text: n.text || '', created: n.created, updated: n.updated,
       status: n.status || 'done', auto: !!n.auto,
+      due: n.due || null, dueTime: n.dueTime || '', dueDone: !!n.dueDone,
       audioType: n.audio ? n.audio.type : null,
       audio: n.audio ? await blobToB64(n.audio) : null
     });
@@ -762,14 +870,8 @@ async function backupInfo() {
 
 $('#backupBtn').addEventListener('click', doBackup);
 $('#restoreBtn').addEventListener('click', () => $('#restoreInput').click());
-$('#restoreInput').addEventListener('change', async e => {
-  const f = (e.target.files || [])[0]; e.target.value = '';
-  if (!f) return;
-  let data = null;
-  try { data = JSON.parse(await f.text()); } catch (err) { alert('الملف ده مش ملف نسخة احتياطية صالح.'); return; }
-  if (!data || data.app !== 'voicenotes' || !Array.isArray(data.notes)) { alert('الملف ده مش نسخة احتياطية من تطبيق ملحوظاتي.'); return; }
+async function applyRestore(data) {
   const cnt = data.notes.length;
-  if (!confirm('الاسترجاع هيمسح كل الملحوظات اللي على التطبيق دلوقتي ويحط مكانها ' + toAr(cnt) + ' ملحوظة من النسخة. تكمل؟')) return;
   await clearNotes();
   notes = [];
   let maxn = 0;
@@ -783,7 +885,8 @@ $('#restoreInput').addEventListener('change', async e => {
       updated: Number(raw.updated) || Date.now(),
       audio: audio,
       status: (raw.status === 'pending' && audio && !raw.text) ? 'pending' : 'done',
-      auto: !!raw.auto
+      auto: !!raw.auto,
+      due: raw.due || null, dueTime: raw.dueTime || '', dueDone: !!raw.dueDone
     };
     if (!n.n) n.n = maxn + 1;
     maxn = Math.max(maxn, n.n);
@@ -793,8 +896,360 @@ $('#restoreInput').addEventListener('change', async e => {
   nextNum = Math.max(nextNum, maxn + 1);
   await metaSet('nextNum', nextNum);
   renderHome(); backupInfo(); showView('home');
-  toast('تم الاسترجاع: ' + toAr(cnt) + ' ملحوظة');
+  return cnt;
+}
+
+$('#restoreInput').addEventListener('change', async e => {
+  const f = (e.target.files || [])[0]; e.target.value = '';
+  if (!f) return;
+  let data = null;
+  try { data = JSON.parse(await f.text()); } catch (err) { alert('الملف ده مش ملف نسخة احتياطية صالح.'); return; }
+  if (!data || data.app !== 'voicenotes' || !Array.isArray(data.notes)) { alert('الملف ده مش نسخة احتياطية من تطبيق ملحوظاتي.'); return; }
+  if (!confirm('الاسترجاع هيمسح كل الملحوظات اللي على التطبيق دلوقتي ويحط مكانها ' + toAr(data.notes.length) + ' ملحوظة من النسخة. تكمل؟')) return;
+  const n = await applyRestore(data);
+  toast('تم الاسترجاع: ' + toAr(n) + ' ملحوظة');
 });
+
+
+/* ---------- local settings helpers ---------- */
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+/* ---------- text size ---------- */
+const FS_KEY = 'vn.fs';
+function applyFs(v) {
+  if (v !== 'sm' && v !== 'lg') v = 'md';
+  document.documentElement.setAttribute('data-fs', v);
+  lsSet(FS_KEY, v);
+  $$('.fsbtn').forEach(b => b.classList.toggle('on', b.dataset.fs === v));
+}
+$$('.fsbtn').forEach(b => b.addEventListener('click', () => applyFs(b.dataset.fs)));
+
+/* ---------- reminders on notes ---------- */
+function dueMs(n) { return new Date((n.due || '2000-01-01') + 'T' + (n.dueTime || '09:00') + ':00').getTime(); }
+function isDue(n) { return !!(n.due && !n.dueDone && dueMs(n) <= Date.now()); }
+function dueList() { return notes.filter(n => n.due && !n.dueDone).sort((a, b) => dueMs(a) - dueMs(b)); }
+function fmtDue(n) {
+  const p = n.due.split('-');
+  const t = (n.dueTime || '09:00').split(':');
+  return toAr(p[2] + '/' + p[1] + '/' + p[0]) + ' · ' + toAr(t[0] + ':' + t[1]);
+}
+
+function icsEsc(x) { return String(x == null ? '' : x).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+function icsStamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + 'Z'; }
+function icsLocal(ms) { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + 'T' + p(d.getHours()) + p(d.getMinutes()) + '00'; }
+function downloadICS(n) {
+  const start = dueMs(n);
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VoiceNotes//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', 'UID:vn-rem-' + n.id + '@training-mohamed.github.io', 'DTSTAMP:' + icsStamp(),
+    'DTSTART:' + icsLocal(start), 'DTEND:' + icsLocal(start + 30 * 60000),
+    'SUMMARY:' + icsEsc('تذكير: ملحوظة رقم ' + toAr(n.n)),
+    'DESCRIPTION:' + icsEsc((n.text || '').slice(0, 500)),
+    'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc('تذكير'), 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'];
+  const blob = new Blob([L.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'تذكير-' + n.due + '.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 4000);
+}
+
+function renderRems() {
+  showView('rems');
+  const box = $('#allRems');
+  const all = dueList();
+  if (!all.length) {
+    box.innerHTML = '<div class="mini">مفيش تذكيرات لسه. افتح أي ملحوظة وحدد تاريخ ووقت في خانة «تذكير».</div>';
+  } else {
+    box.innerHTML = all.map(n => {
+      const due = isDue(n);
+      return '<div class="rem' + (due ? ' due' : '') + '" data-id="' + n.id + '">' +
+        '<div class="num">' + toAr(n.n) + '</div>' +
+        '<div class="mid"><div class="t">' + esc((n.text || 'ملحوظة صوتية').slice(0, 90)) + '</div>' +
+        '<div class="s">' + fmtDue(n) + (due ? ' · <b style="color:#B00A60">مستحق</b>' : '') + '</div></div>' +
+        '<button class="act" data-act="cal">تقويم</button>' +
+        '<button class="act" data-act="done">تم</button></div>';
+    }).join('');
+  }
+  const nn = $('#notifNote');
+  if (!('Notification' in window)) nn.textContent = 'المتصفح ده مش بيدعم التنبيهات. التذكيرات هتظهرلك جوه التطبيق.';
+  else if (Notification.permission === 'granted') nn.textContent = 'التنبيهات شغالة والتطبيق مفتوح. لما تقفله، التذكيرات المستحقة هتظهرلك أول ما تفتحه.';
+  else if (Notification.permission === 'denied') nn.textContent = 'التنبيهات مرفوضة من إعدادات المتصفح. التذكيرات هتظهرلك جوه التطبيق.';
+  else nn.textContent = 'دوس «تشغيل التنبيهات» عشان يظهرلك تنبيه والتطبيق مفتوح.';
+  $('#notifBtn').hidden = ('Notification' in window) && Notification.permission === 'granted';
+}
+
+$('#allRems').addEventListener('click', async e => {
+  const row = e.target.closest('.rem'); if (!row) return;
+  const n = notes.find(x => x.id === row.dataset.id); if (!n) return;
+  const act = e.target.dataset.act;
+  if (act === 'cal') { downloadICS(n); toast('نزل ملف التذكير، افتحه من التنزيلات ← إضافة إلى التقويم'); return; }
+  if (act === 'done') {
+    n.dueDone = true; n.updated = Date.now(); await putNote(n);
+    renderRems(); renderHome(); toast('اتعلم عليه تم');
+    return;
+  }
+  renderNote(n.id, false);
+});
+$('#remsBack').addEventListener('click', () => { renderHome(); showView('home'); });
+$('#bell').addEventListener('click', renderRems);
+$('#notifBtn').addEventListener('click', async () => {
+  if (!('Notification' in window)) { alert('المتصفح ده مش بيدعم التنبيهات.'); return; }
+  try { await Notification.requestPermission(); } catch (e) {}
+  renderRems(); checkNotifications();
+});
+
+let notified = {};
+function checkNotifications() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  notes.forEach(n => {
+    if (!isDue(n)) return;
+    const key = 'vn-' + n.id + '-' + n.due;
+    if (notified[key]) return;
+    notified[key] = 1;
+    try { new Notification('تذكير — ملحوظة رقم ' + toAr(n.n), { body: (n.text || '').slice(0, 140), tag: key, dir: 'rtl', lang: 'ar' }); } catch (e) {}
+  });
+}
+
+
+/* ---------- google drive backup (same OAuth client as the case app) ---------- */
+const DRIVE_CLIENT_ID = '335128745880-gfidvkgtjnmbir7ci9jj1mmm8nr2k26t.apps.googleusercontent.com';
+const DRIVE_SCOPE = 'openid email https://www.googleapis.com/auth/drive.file';
+const DRIVE_FOLDER_NAME = 'ملحوظات';
+const DRIVE_FILE_NAME = 'نسخة-ملحوظات.json';
+const DRIVE_ACCOUNT_KEY = 'vn.driveAccount';
+const DRIVE_SYNC_KEY = 'vn.driveSync.';
+let driveToken = '', driveTokenExp = 0, driveAccount = null, driveFolderId = '', driveBusy = false;
+
+function driveRemembered() { try { const v = lsGet(DRIVE_ACCOUNT_KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function driveSyncAt(sub) { const v = sub ? lsGet(DRIVE_SYNC_KEY + sub) : null; return v ? Number(v) : 0; }
+function driveSignedIn() { return !!driveToken && Date.now() < driveTokenExp; }
+
+function driveRender() {
+  const acct = driveAccount || driveRemembered();
+  $$('.driveInfo').forEach(el => {
+    el.innerHTML = acct
+      ? 'النسخة بتروح على درايف الحساب: <b>' + esc(acct.email) + '</b> في فولدر «' + DRIVE_FOLDER_NAME + '».' +
+        (driveSyncAt(acct.sub) ? '<br>آخر نسخة على درايف: ' + fmtWhen(driveSyncAt(acct.sub)) : '<br>لسه معملتش نسخة على درايف.')
+      : 'مش متصل بجوجل، فالنسخة بتنزل كملف على تليفونك. سجّل دخول وهتروح على درايف كمان.';
+  });
+  $$('.driveSignIn').forEach(el => { el.hidden = !!acct; });
+  $$('.driveSwitchBtn').forEach(el => { el.hidden = !acct; });
+}
+
+function driveGis() {
+  return new Promise((resolve, reject) => {
+    if (window.google && google.accounts && google.accounts.oauth2) return resolve();
+    let n = 0;
+    const t = setInterval(() => {
+      if (window.google && google.accounts && google.accounts.oauth2) { clearInterval(t); resolve(); }
+      else if (++n > 120) { clearInterval(t); reject(new Error('gis')); }
+    }, 100);
+  });
+}
+
+function driveTokenRequest(prompt) {
+  return driveGis().then(() => new Promise((resolve, reject) => {
+    let client;
+    try {
+      client = google.accounts.oauth2.initTokenClient({
+        client_id: DRIVE_CLIENT_ID,
+        scope: DRIVE_SCOPE,
+        ux_mode: 'popup',
+        callback: res => {
+          if (res && res.access_token) {
+            driveToken = res.access_token;
+            driveTokenExp = Date.now() + (Number(res.expires_in || 3600) - 90) * 1000;
+            resolve(driveToken);
+          } else reject(new Error('notoken'));
+        },
+        error_callback: err => reject(new Error((err && (err.type || err.message)) || 'auth'))
+      });
+    } catch (e) { return reject(new Error('gis')); }
+    try { client.requestAccessToken({ prompt: prompt || '' }); } catch (e) { reject(new Error('auth')); }
+  }));
+}
+
+async function driveWhoami() {
+  const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + driveToken } });
+  if (!r.ok) throw new Error('userinfo');
+  const j = await r.json();
+  if (!j || !j.sub) throw new Error('userinfo');
+  return { sub: j.sub, email: j.email || '' };
+}
+
+function driveSetAccount(acct) {
+  driveAccount = acct;
+  lsSet(DRIVE_ACCOUNT_KEY, JSON.stringify({ sub: acct.sub, email: acct.email }));
+  driveFolderId = '';
+  driveRender();
+}
+
+async function driveConnect(forcePick) {
+  const remembered = driveRemembered();
+  if (!remembered || forcePick) {
+    await driveTokenRequest('select_account');
+    driveSetAccount(await driveWhoami());
+    return;
+  }
+  if (driveSignedIn()) {
+    if (!driveAccount) driveSetAccount(await driveWhoami());
+    return;
+  }
+  try {
+    await driveTokenRequest('');
+    const a = await driveWhoami();
+    if (a.sub === remembered.sub) { driveSetAccount(a); return; }
+  } catch (e) {}
+  driveToken = ''; driveTokenExp = 0;
+  await driveTokenRequest('select_account');
+  driveSetAccount(await driveWhoami());
+}
+
+async function driveCall(url, opts) {
+  opts = opts || {};
+  const send = () => fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + driveToken }, opts.headers || {}) }));
+  let r = await send();
+  if (r.status === 401) {
+    await driveTokenRequest('');
+    const a = await driveWhoami();
+    if (!driveAccount || a.sub !== driveAccount.sub) { driveToken = ''; driveTokenExp = 0; throw new Error('switch'); }
+    r = await send();
+  }
+  if (!r.ok) {
+    let msg = '';
+    try { const j = await r.json(); msg = (j.error && j.error.message) || ''; } catch (e) {}
+    throw new Error('drive ' + r.status + (msg ? ': ' + msg : ''));
+  }
+  return r;
+}
+
+async function driveFolder() {
+  if (driveFolderId) return driveFolderId;
+  const q = "name = '" + DRIVE_FOLDER_NAME + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+  const r = await driveCall('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id,name)&q=' + encodeURIComponent(q));
+  const j = await r.json();
+  if (j.files && j.files.length) { driveFolderId = j.files[0].id; return driveFolderId; }
+  const cr = await driveCall('https://www.googleapis.com/drive/v3/files?fields=id', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: DRIVE_FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' })
+  });
+  const cj = await cr.json();
+  if (!cj.id) throw new Error('nofolder');
+  driveFolderId = cj.id;
+  return driveFolderId;
+}
+
+async function driveUpload(name, folderId, text) {
+  const q = "'" + folderId + "' in parents and name = '" + name + "' and trashed = false";
+  const r = await driveCall('https://www.googleapis.com/drive/v3/files?fields=files(id)&q=' + encodeURIComponent(q));
+  const j = await r.json();
+  const found = (j.files && j.files[0]) || null;
+  if (found) {
+    await driveCall('https://www.googleapis.com/upload/drive/v3/files/' + found.id + '?uploadType=media', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text
+    });
+    return found.id;
+  }
+  const b = 'vn' + Date.now().toString(36);
+  const meta = JSON.stringify({ name: name, parents: [folderId], mimeType: 'application/json' });
+  const body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta
+    + '\r\n--' + b + '\r\nContent-Type: application/json\r\n\r\n' + text + '\r\n--' + b + '--';
+  const cr = await driveCall('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: body
+  });
+  const cj = await cr.json();
+  return cj.id;
+}
+
+function driveErrText(e) {
+  if (e && e.message === 'switch') return 'الحساب اللي في المتصفح اتغير. دوس «تغيير حساب جوجل درايف» واختار الحساب اللي عايزه.';
+  if (e && (e.message === 'gis' || e.message === 'auth' || e.message === 'notoken')) return 'مقدرتش أفتح تسجيل دخول جوجل. لو النت واقف شغّله وجرب تاني.';
+  return 'الملحوظات على تليفونك زي ما هي.' + (e && e.message ? '\n(' + e.message + ')' : '');
+}
+
+async function driveBackupNow() {
+  if (!navigator.onLine) { alert('مفيش نت دلوقتي.\nالنسخة على درايف محتاجة نت، والملحوظات على تليفونك شغالة زي ما هي.'); return; }
+  if (driveBusy) return;
+  driveBusy = true;
+  try {
+    await driveConnect(false);
+    const folderId = await driveFolder();
+    const file = await buildBackupFile();
+    await driveUpload(DRIVE_FILE_NAME, folderId, await file.text());
+    lsSet(DRIVE_SYNC_KEY + driveAccount.sub, String(Date.now()));
+    await metaSet('lastBackup', Date.now());
+    driveBusy = false; backupInfo(); driveRender();
+    alert('اتعملت نسخة على درايف في فولدر «' + DRIVE_FOLDER_NAME + '».\n' + DRIVE_FILE_NAME + '\n\nالحساب: ' + driveAccount.email);
+  } catch (e) {
+    driveBusy = false; driveRender();
+    alert('مقدرتش أعمل النسخة على درايف.\n' + driveErrText(e));
+  }
+}
+
+async function driveOpenList() {
+  if (!navigator.onLine) { alert('مفيش نت دلوقتي، وقائمة درايف محتاجة نت.'); return; }
+  if (driveBusy) return;
+  driveBusy = true;
+  try {
+    await driveConnect(false);
+    const folderId = await driveFolder();
+    const q = "'" + folderId + "' in parents and trashed = false";
+    const r = await driveCall('https://www.googleapis.com/drive/v3/files?fields=files(id,name,modifiedTime,size)&orderBy=modifiedTime desc&pageSize=50&q=' + encodeURIComponent(q));
+    const j = await r.json();
+    const files = j.files || [];
+    driveBusy = false;
+    const box = $('#driveFiles');
+    if (!files.length) box.innerHTML = '<div class="mini">مفيش نسخ على درايف في فولدر «' + DRIVE_FOLDER_NAME + '» للحساب ده.</div>';
+    else box.innerHTML = files.map(f => {
+      const kb = f.size ? Math.max(1, Math.round(Number(f.size) / 1024)) + ' ك.ب' : '';
+      return '<button class="drvrow" data-id="' + esc(f.id) + '" data-name="' + esc(f.name) + '">' +
+        '<span class="n">' + esc(f.name) + '</span><span class="d">' + fmtWhen(new Date(f.modifiedTime).getTime()) + (kb ? ' · ' + kb : '') + '</span></button>';
+    }).join('');
+    box.querySelectorAll('.drvrow').forEach(btn => btn.addEventListener('click', () => driveRestoreFrom(btn.dataset.id, btn.dataset.name)));
+  } catch (e) {
+    driveBusy = false; driveRender();
+    alert('مقدرتش أجيب قائمة النسخ من درايف.\n' + driveErrText(e));
+  }
+}
+
+async function driveRestoreFrom(id, name) {
+  if (!confirm('هيتم تنزيل «' + name + '» من درايف واسترجاعها.\n\nكل الملحوظات اللي على التطبيق دلوقتي (' + toAr(notes.length) + ') هتتمسح وتتبدل باللي في النسخة. تكمل؟')) return;
+  driveBusy = true;
+  try {
+    const r = await driveCall('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media');
+    let data = null;
+    try { data = JSON.parse(await r.text()); } catch (e) { data = null; }
+    if (!data || data.app !== 'voicenotes' || !Array.isArray(data.notes)) { driveBusy = false; alert('الملف ده مش نسخة احتياطية من تطبيق ملحوظاتي.'); return; }
+    const n = await applyRestore(data);
+    driveBusy = false;
+    $('#driveFiles').innerHTML = '';
+    toast('تم الاسترجاع من درايف: ' + toAr(n) + ' ملحوظة');
+  } catch (e) {
+    driveBusy = false;
+    alert('مقدرتش أسترجع من درايف.\n' + driveErrText(e));
+  }
+}
+
+$$('.driveSignIn').forEach(el => el.addEventListener('click', async () => {
+  if (!navigator.onLine) { alert('تسجيل الدخول بجوجل محتاج نت.'); return; }
+  try {
+    await driveConnect(true);
+    driveRender();
+    alert('تم تسجيل الدخول: ' + (driveAccount ? driveAccount.email : ''));
+  } catch (e) { alert('مقدرتش أسجل الدخول بجوجل.\n' + driveErrText(e)); }
+}));
+$$('.driveSwitchBtn').forEach(el => el.addEventListener('click', async () => {
+  if (!navigator.onLine) { alert('تغيير الحساب محتاج نت.'); return; }
+  try {
+    driveToken = ''; driveTokenExp = 0; driveFolderId = '';
+    await driveConnect(true);
+    driveRender();
+    alert('بقيت على الحساب: ' + (driveAccount ? driveAccount.email : ''));
+  } catch (e) { alert('مقدرتش أغير الحساب.\n' + driveErrText(e)); }
+}));
+$('#driveBackupBtn').addEventListener('click', driveBackupNow);
+$('#driveRestoreBtn').addEventListener('click', driveOpenList);
 
 /* ---------- init ---------- */
 async function init() {
@@ -806,6 +1261,10 @@ async function init() {
   try { sortNew = (localStorage.getItem('vn.sort') || 'new') !== 'old'; } catch (e) {}
   $('#sortBtn').textContent = 'الترتيب: ' + (sortNew ? 'الأحدث فوق' : 'الأقدم فوق');
   $('#verLine').textContent = toAr(notes.length) + ' ملحوظة على الجهاز · الإصدار ' + toAr(VER_N);
+  applyFs(lsGet(FS_KEY) || 'md');
+  driveRender();
+  checkNotifications();
+  setInterval(() => { try { checkNotifications(); } catch (e) {} }, 60000);
   renderHome(); backupInfo(); showView('home');
 
   const params = new URLSearchParams(location.search);
