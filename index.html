@@ -63,9 +63,10 @@ input,textarea,button{font-family:inherit; font-size:inherit; color:inherit}
 .badge{font-size:10.5px; border-radius:6px; padding:1px 6px; border:1px solid #e8c98a; background:#fff6e5; color:#8a5b00}
 .badge.rec{border-color:var(--pink-rule); background:var(--pink-wash); color:var(--pink-d)}
 .empty{text-align:center; color:var(--ink-2); font-size:13px; padding:40px 10px; line-height:1.9}
-.fab{position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); right:16px; width:60px; height:60px;
-  border-radius:50%; border:0; background:var(--pink); color:#fff; display:grid; place-items:center;
-  box-shadow:0 6px 18px rgba(227,18,126,.38); cursor:pointer; z-index:30; padding:0}
+.fabs{position:fixed; bottom:calc(18px + env(safe-area-inset-bottom)); right:16px; display:flex; gap:12px; z-index:30}
+.fab{width:60px; height:60px; border-radius:50%; border:0; background:var(--pink); color:#fff;
+  display:grid; place-items:center; box-shadow:0 6px 18px rgba(227,18,126,.38); cursor:pointer; padding:0}
+.fab.alt{background:var(--ink); box-shadow:0 6px 18px rgba(21,21,21,.28)}
 .fab:active{transform:scale(.96)}
 
 /* ---- record screen ---- */
@@ -167,18 +168,25 @@ html[data-fs="lg"] body{zoom:1.16}
     <button class="x" id="clearQ" hidden aria-label="مسح">×</button>
   </div>
 
-  <div class="sortbar"><button class="linkbtn" id="sortBtn">الترتيب: الأحدث فوق</button><span style="flex:1"></span><button class="linkbtn" id="writeBtn">＋ ملحوظة مكتوبة</button></div>
+  <div class="sortbar"><button class="linkbtn" id="sortBtn">الترتيب: الأحدث فوق</button><span style="flex:1"></span></div>
 
   <div class="due warn" id="pendingBanner" hidden></div>
   <div class="due" id="dueBanner" hidden></div>
   <div class="list" id="list"></div>
   <div class="empty" id="empty" hidden></div>
 
-  <button class="fab" id="fab" aria-label="ملحوظة جديدة">
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
-      <rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/>
-    </svg>
-  </button>
+  <div class="fabs">
+    <button class="fab" id="fab" aria-label="ملحوظة جديدة بالصوت">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/>
+      </svg>
+    </button>
+    <button class="fab alt" id="writeBtn" aria-label="ملحوظة مكتوبة بالإيد">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+        <path d="M12 5.5v13"/><path d="M5.5 12h13"/>
+      </svg>
+    </button>
+  </div>
 </section>
 
 <section id="rec" class="view" hidden>
@@ -290,8 +298,8 @@ html[data-fs="lg"] body{zoom:1.16}
 </section>
 <script>
 "use strict";
-const VER = 'v7';
-const VER_N = 7;
+const VER = 'v8';
+const VER_N = 8;
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const toAr = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
 const $ = s => document.querySelector(s);
